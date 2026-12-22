@@ -37,12 +37,10 @@ import dev.avinya.ads.BannerRefreshPolicy
 import dev.avinya.ads.LocalAdManager
 import dev.avinya.ads.attachAndroidBanner
 import dev.avinya.ads.currentAndroidBannerAd
-import dev.avinya.ads.currentAndroidBannerView
 import dev.avinya.ads.detachAndroidBanner
 import dev.avinya.ads.registerAndroidBannerGeometry
 import dev.avinya.ads.screenWidthDp
-import com.google.android.libraries.ads.mobile.sdk.banner.AdView
-import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
+import com.google.android.gms.ads.AdView
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -62,7 +60,7 @@ public actual fun BannerAdView(placement: AdPlacement, modifier: Modifier, width
     // change produced a fresh null state while the still-running collector kept writing to the
     // old one — the banner vanished and never came back.
     var bannerAd by remember(controller) {
-        mutableStateOf<BannerAd?>(null)
+        mutableStateOf<AdView?>(null)
     }
 
     val currentOnEvent = rememberCurrentEventCallback(onEvent)
@@ -171,10 +169,9 @@ public actual fun BannerAdView(placement: AdPlacement, modifier: Modifier, width
         }
 
         val currentBanner = bannerAd
-        val currentBannerView = controller.currentAndroidBannerView()
         val currentActivity = activity
-        if (currentActivity != null && currentBanner != null && currentBannerView != null) {
-            val loadedHeightDp = currentBanner.getAdSize().height
+        if (currentActivity != null && currentBanner != null) {
+            val loadedHeightDp = currentBanner.adSize?.height ?: 0
             val baseModifier = if (loadedHeightDp > 0) {
                 Modifier.fillMaxWidth().height(loadedHeightDp.dp)
             } else {
@@ -188,11 +185,11 @@ public actual fun BannerAdView(placement: AdPlacement, modifier: Modifier, width
                     FrameLayout(context).apply {
                         clipChildren = false
                         clipToPadding = false
-                        bindBanner(currentActivity, currentBannerView, currentBanner)
+                        bindBanner(currentActivity, currentBanner)
                     }
                 },
                 update = { frame ->
-                    frame.bindBanner(currentActivity, currentBannerView, currentBanner)
+                    frame.bindBanner(currentActivity, currentBanner)
                 },
                 modifier = bannerModifier
             )
@@ -214,14 +211,11 @@ public actual fun BannerAdView(placement: AdPlacement, modifier: Modifier, width
     }
 }
 
-private fun FrameLayout.bindBanner(activity: Activity, bannerView: AdView, bannerAd: BannerAd) {
-    if (bannerView.getBannerAd() !== bannerAd) {
-        bannerView.registerBannerAd(bannerAd, activity)
-    }
+private fun FrameLayout.bindBanner(activity: Activity, bannerView: AdView) {
     if (bannerView.parent !== this) {
         bannerView.detachFromParent()
         removeAllViews()
-        val adSize = bannerAd.getAdSize()
+        val adSize = bannerView.adSize ?: return
         val widthPx = adSize.getWidthInPixels(activity).takeIf { it > 0 } ?: ViewGroup.LayoutParams.WRAP_CONTENT
         val heightPx = adSize.getHeightInPixels(activity).takeIf { it > 0 } ?: ViewGroup.LayoutParams.WRAP_CONTENT
         addView(

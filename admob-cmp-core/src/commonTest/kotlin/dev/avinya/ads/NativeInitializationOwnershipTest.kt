@@ -24,7 +24,7 @@ class NativeInitializationOwnershipTest {
     fun `the native initialization watchdog outlasts GMA's own internal bound`() {
         // Both platforms document the SAME bound, not just iOS: the completion fires once the SDK
         // and its mediation adapters finish initializing, "or after a 30-second timeout" (GMA
-        // Next-Gen Android MobileAds.initialize, GMA iOS startWithCompletionHandler). A wrapper
+        // Android MobileAds.initialize, GMA iOS startWithCompletionHandler). A wrapper
         // watchdog set to that same nominal value races GMA's own fallback and turns a slow -- but
         // ultimately successful -- mediation setup into a false initialization failure.
         //

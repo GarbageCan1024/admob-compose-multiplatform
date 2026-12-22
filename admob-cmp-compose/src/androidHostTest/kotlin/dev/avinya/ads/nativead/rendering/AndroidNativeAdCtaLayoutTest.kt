@@ -6,8 +6,8 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.compose.ui.unit.dp
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
+import com.google.android.gms.ads.nativead.NativeAd
+import com.google.android.gms.ads.nativead.NativeAdView
 import dev.avinya.ads.nativead.layout.AdButtonStyle
 import dev.avinya.ads.nativead.layout.AdLayout
 import dev.avinya.ads.nativead.layout.AdModifier
@@ -23,6 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.test.Test
+import kotlin.test.assertSame
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -46,12 +47,23 @@ class AndroidNativeAdCtaLayoutTest {
     private fun render(layout: AdLayout, widthDp: Float, callToAction: String = "Install"): NativeAdView {
         val nativeAd = mock(NativeAd::class.java)
         `when`(nativeAd.callToAction).thenReturn(callToAction)
-        val view = AndroidNativeAdLayoutRenderer(context = context, nativeAd = nativeAd).render(layout)
+        // A mocked NativeAd has no Play services binder. Intercept only the final
+        // registration while exercising real view measurement and asset setters.
+        var registered: NativeAdView? = null
+        val view = AndroidNativeAdLayoutRenderer(
+            context = context,
+            nativeAd = nativeAd,
+            registerAd = { root, ad ->
+                assertSame(nativeAd, ad)
+                registered = root
+            },
+        ).render(layout)
         view.measure(
             View.MeasureSpec.makeMeasureSpec(px(widthDp), View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
         view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        assertSame(view, registered)
         return view
     }
 

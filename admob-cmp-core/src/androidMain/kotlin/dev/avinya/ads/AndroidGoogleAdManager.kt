@@ -12,8 +12,7 @@ import dev.avinya.ads.nativead.AndroidNativeAdPlatform
 import dev.avinya.ads.nativead.AndroidNativeMemorySignal
 import dev.avinya.ads.nativead.NativeAdManager
 import dev.avinya.ads.nativead.NativeAdMemoryPolicy
-import com.google.android.libraries.ads.mobile.sdk.MobileAds
-import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
+import com.google.android.gms.ads.MobileAds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -55,7 +54,7 @@ internal class AndroidGoogleAdManager(
 
     private val nativeManager = NativeAdManagerImpl(
         policy = null,
-        platform = AndroidNativeAdPlatform(),
+        platform = AndroidNativeAdPlatform(appContext),
         canRequestAds = { adRequestBlockedError() == null },
         // Routed through the shared drop-aware helper like every other emitter. This path called
         // tryEmit and discarded the Boolean -- the exact pattern emitOrLogDrop was introduced to
@@ -114,18 +113,9 @@ internal class AndroidGoogleAdManager(
     internal override val declaredAppIdSource: String =
         "AndroidManifest.xml meta-data \"com.google.android.gms.ads.APPLICATION_ID\""
 
-    // declaredAppIdRequiredByPlatformSdk defaults to false, which is correct on Android: GMA Next-Gen
-    // initializes from AdConfig.androidAppId directly; only UMP reads this manifest meta-data.
-
-    // NOT what GMA Next-Gen itself uses -- see initializeMobileAdsNative below, which passes
-    // config.androidAppId straight into InitializationConfig.Builder. This manifest value is
-    // read by the User Messaging Platform SDK for its own consent-app resolution, so a mismatch
-    // here means GMA and UMP could resolve two different apps' identities, not that "GMA will
-    // use the wrong one".
+    internal override val declaredAppIdRequiredByPlatformSdk: Boolean = true
     internal override val declaredAppIdConsumerDescription: String =
-        "The User Messaging Platform (UMP) SDK resolves its own application identity from this " +
-            "manifest value when gathering consent; GMA Next-Gen itself always initializes with " +
-            "AdConfig.androidAppId directly and never reads this key."
+        "Google Mobile Ads and UMP both read the application ID from the Android manifest."
 
     // A failure reading package manager state (a permission issue, a test environment without
     // one) is Unknown, not Missing: it is not evidence the manifest lacks the key, so it must
@@ -147,12 +137,7 @@ internal class AndroidGoogleAdManager(
         androidDiagnostics.captureSnapshotOnMain()
     }
 
-    // MobileAds.initialize blocks its thread (GMA Next-Gen documents it as @WorkerThread doing
-    // disk and network work), so it runs on its own detached IO scope rather than on the caller's
-    // coroutine. That is what lets the accept watchdog below actually give up: a timeout cannot
-    // interrupt a blocked thread, and a watchdog running on that same blocked coroutine would never
-    // fire. A call that hangs past the watchdog keeps one IO thread until it returns; GMA has already
-    // been handed the configuration by then, which handedOffConfigIdentity records.
+    // Keep the acceptance watchdog independent of potentially blocking initialization.
     private val blockingInitializationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override suspend fun initializeMobileAdsNative(
@@ -161,18 +146,13 @@ internal class AndroidGoogleAdManager(
         markHandoff: suspend () -> Unit,
     ): NativeInitializationHandle {
         AdLogger.d("Android initializing MobileAds with global request configuration.")
-        val initializationConfig = InitializationConfig.Builder(config.androidAppId)
-            .setRequestConfiguration(requestedIdentity.globalRequestConfiguration.toAndroidRequestConfiguration())
-            .build()
-        // The builder and request-configuration mapping can reject a malformed app ID;
-        // nothing is owned by GMA until MobileAds.initialize is actually called.
+        val requestConfig = requestedIdentity.globalRequestConfiguration.toAndroidRequestConfiguration()
         markHandoff()
-        // GMA Next-Gen's reference: "When this method returns, the SDK is ready to accept requests
-        // but not all 3P SDKs may be ready yet." The listener is the adapters' own signal, and can
-        // fire before initialize returns, later, or never.
+        MobileAds.setRequestConfiguration(requestConfig)
+        // The listener signals adapter readiness separately from the initialize call returning.
         val adapters = CompletableDeferred<Unit>()
         val accepted = blockingInitializationScope.async {
-            MobileAds.initialize(appContext, initializationConfig) { adapters.complete(Unit) }
+            MobileAds.initialize(appContext) { adapters.complete(Unit) }
         }
         // MUST stay bounded: a timeout is NOT a CancellationException (see awaitNativeCallback), so
         // it reaches the base class as a real, retryable failure. The requested identity is pinned
@@ -190,10 +170,10 @@ internal class AndroidGoogleAdManager(
             MobileAds.putPublisherFirstPartyIdEnabled(it)
         }
         config.globalRequestConfiguration.appMuted?.let {
-            MobileAds.setUserMutedApp(it)
+            MobileAds.setAppMuted(it)
         }
         config.globalRequestConfiguration.appVolume?.let {
-            MobileAds.setUserControlledAppVolume(it.coerceIn(0f, 1f))
+            MobileAds.setAppVolume(it.coerceIn(0f, 1f))
         }
         return NativeInitializationHandle(adapters)
     }
@@ -218,8 +198,8 @@ internal class AndroidGoogleAdManager(
     ) {
         MobileAds.setRequestConfiguration(configuration.toAndroidRequestConfiguration())
         configuration.publisherFirstPartyIdEnabled?.let { MobileAds.putPublisherFirstPartyIdEnabled(it) }
-        configuration.appMuted?.let { MobileAds.setUserMutedApp(it) }
-        configuration.appVolume?.let { MobileAds.setUserControlledAppVolume(it.coerceIn(0f, 1f)) }
+        configuration.appMuted?.let { MobileAds.setAppMuted(it) }
+        configuration.appVolume?.let { MobileAds.setAppVolume(it.coerceIn(0f, 1f)) }
     }
 
     override fun banner(placement: AdPlacement): BannerAdController =
@@ -231,7 +211,7 @@ internal class AndroidGoogleAdManager(
     override fun interstitial(placement: AdPlacement): InterstitialAdController =
         registerFullScreenSlot(placement, AdFormat.Interstitial) {
             AndroidInterstitialSlot(
-                it, activityProvider, mutableEvents, ::adRequestBlockedError,
+                it, appContext, activityProvider, mutableEvents, ::adRequestBlockedError,
                 ::onPresentationChanged, fullScreenArbiter, fullScreenAudioController
             )
         } as InterstitialAdController
@@ -239,7 +219,7 @@ internal class AndroidGoogleAdManager(
     override fun rewarded(placement: AdPlacement): RewardedAdController =
         registerFullScreenSlot(placement, AdFormat.Rewarded) {
             AndroidRewardedSlot(
-                it, activityProvider, mutableEvents, ::adRequestBlockedError,
+                it, appContext, activityProvider, mutableEvents, ::adRequestBlockedError,
                 ::onPresentationChanged, fullScreenArbiter, fullScreenAudioController
             )
         } as RewardedAdController
@@ -247,7 +227,7 @@ internal class AndroidGoogleAdManager(
     override fun rewardedInterstitial(placement: AdPlacement): RewardedInterstitialAdController =
         registerFullScreenSlot(placement, AdFormat.RewardedInterstitial) {
             AndroidRewardedInterstitialSlot(
-                it, activityProvider, mutableEvents, ::adRequestBlockedError,
+                it, appContext, activityProvider, mutableEvents, ::adRequestBlockedError,
                 ::onPresentationChanged, fullScreenArbiter, fullScreenAudioController
             )
         } as RewardedInterstitialAdController
@@ -255,7 +235,7 @@ internal class AndroidGoogleAdManager(
     override fun appOpen(placement: AdPlacement): AppOpenAdController =
         registerFullScreenSlot(placement, AdFormat.AppOpen) {
             AndroidAppOpenSlot(
-                it, activityProvider, mutableEvents, ::adRequestBlockedError,
+                it, appContext, activityProvider, mutableEvents, ::adRequestBlockedError,
                 ::onPresentationChanged, fullScreenArbiter, fullScreenAudioController
             )
         } as AppOpenAdController

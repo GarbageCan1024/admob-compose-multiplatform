@@ -5,6 +5,8 @@
 
 <h1 align="center">AdMob CMP — Compose Multiplatform AdMob SDK for Android and iOS</h1>
 
+> This fork of 2.8.0 uses Android `com.google.android.gms:play-services-ads:25.6.0`. The Maven Central coordinates below refer to upstream. See the [Android migration guide](docs/android-gma-migration.md) before switching builds.
+
 <div align="center">
 
 [![Maven Central](https://img.shields.io/maven-central/v/dev.avinya.ads/admob-cmp?style=flat-square&label=Maven%20Central&labelColor=16181a&color=ee3a20)](https://central.sonatype.com/artifact/dev.avinya.ads/admob-cmp)
@@ -26,7 +28,7 @@
 
 **AdMob CMP** is an open-source **Kotlin Multiplatform AdMob SDK** for **Compose Multiplatform** apps. Monetize Android and iOS from one `commonMain` API: **banner, interstitial, rewarded, rewarded interstitial, app-open and native ads**, with Google UMP consent for GDPR, App Tracking Transparency, mediation and paid events built in.
 
-It wraps Google Mobile Ads Next-Gen on Android and Google Mobile Ads on iOS, so familiar AdMob concepts such as `AdValue`, `ResponseInfo`, adaptive banner sizes and UMP consent states carry over. You get suspend functions, `StateFlow` state and a sealed `AdEvent` stream. Coming from a hand-rolled `expect class AdManager`? Follow the [migration guide](https://ads.avinya.dev/start/migrate-from-expect-actual/).
+It wraps Google Play services Ads on Android and Google Mobile Ads on iOS, so familiar AdMob concepts such as `AdValue`, `ResponseInfo`, adaptive banner sizes and UMP consent states carry over. You get suspend functions, `StateFlow` state and a sealed `AdEvent` stream. Coming from a hand-rolled `expect class AdManager`? Follow the [migration guide](https://ads.avinya.dev/start/migrate-from-expect-actual/).
 
 > [!NOTE]
 > **CMP means Compose Multiplatform** here, not Consent Management Platform, although UMP consent is built in. The library is **AdMob CMP**, the repository is **`admob-compose-multiplatform`**, and the Maven coordinate is, and will stay, **`dev.avinya.ads:admob-cmp`**.
@@ -261,9 +263,9 @@ NativeAdView(session = session, slotKey = "after-article-3", placement = nativeP
 
 Underlying Google SDKs bound by 2.8.0:
 
-| Google Mobile Ads, Android (Next-Gen) | Google Mobile Ads, iOS | User Messaging Platform, Android | User Messaging Platform, iOS |
+| Google Mobile Ads, Android | Google Mobile Ads, iOS | User Messaging Platform, Android | User Messaging Platform, iOS |
 |---|---|---|---|
-| 1.4.0 | 13.9.0 | 4.0.0 | 3.1.0 |
+| 25.6.0 | 13.9.0 | 4.0.0 | 3.1.0 |
 
 <details>
 <summary><strong>Earlier releases</strong></summary>

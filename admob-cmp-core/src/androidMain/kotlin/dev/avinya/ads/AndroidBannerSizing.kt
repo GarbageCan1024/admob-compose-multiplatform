@@ -1,7 +1,7 @@
 package dev.avinya.ads
 
 import android.app.Activity
-import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
+import com.google.android.gms.ads.AdSize
 import kotlin.math.roundToInt
 
 public fun Activity.screenWidthDp(): Int {

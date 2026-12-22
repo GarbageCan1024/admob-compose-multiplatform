@@ -19,14 +19,12 @@
     <ID>MaxLineLength:AdRetryTest.kt$AdRetryTest$private val retryPolicy = AdRetryPolicy(maxAttempts = 3, initialDelay = 10.milliseconds, maxDelay = 100.milliseconds, backoffMultiplier = 2.0)</ID>
     <ID>MaxLineLength:AndroidFullScreenSlots.kt$&lt;no name provided>$override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError)</ID>
     <ID>MaxLineLength:AndroidFullScreenSlots.kt$AndroidRewardedInterstitialSlot$RewardedInterstitialAd</ID>
-    <ID>MaxLineLength:AndroidFullScreenSlots.kt$com.google.android.libraries.ads.mobile.sdk.rewarded.ServerSideVerificationOptions(it.userId.orEmpty(), it.customData.orEmpty())</ID>
     <ID>MaxLineLength:AndroidConsentController.kt$AndroidConsentController$if</ID>
     <ID>MaxLineLength:AndroidConsentController.kt$AndroidConsentController${ if (continuation.isActive) continuation.resume(AdError(code = it.errorCode.toString(), message = it.message)) }</ID>
     <ID>MaxLineLength:AndroidGoogleAdManager.kt$AndroidGoogleAdManager$slots.getOrPut(AdSlotKey(ownedPlacement.id, ownedPlacement.format)) { AndroidAppOpenSlot(ownedPlacement, activityProvider, _events, ::adRequestBlockedError, ::onPresentationChanged, fullScreenArbiter, fullScreenAudioController) } as AppOpenAdController</ID>
     <ID>MaxLineLength:AndroidGoogleAdManager.kt$AndroidGoogleAdManager$slots.getOrPut(AdSlotKey(ownedPlacement.id, ownedPlacement.format)) { AndroidInterstitialSlot(ownedPlacement, activityProvider, _events, ::adRequestBlockedError, ::onPresentationChanged, fullScreenArbiter, fullScreenAudioController) } as InterstitialAdController</ID>
     <ID>MaxLineLength:AndroidGoogleAdManager.kt$AndroidGoogleAdManager$slots.getOrPut(AdSlotKey(ownedPlacement.id, ownedPlacement.format)) { AndroidRewardedInterstitialSlot(ownedPlacement, activityProvider, _events, ::adRequestBlockedError, ::onPresentationChanged, fullScreenArbiter, fullScreenAudioController) } as RewardedInterstitialAdController</ID>
     <ID>MaxLineLength:AndroidGoogleAdManager.kt$AndroidGoogleAdManager$slots.getOrPut(AdSlotKey(ownedPlacement.id, ownedPlacement.format)) { AndroidRewardedSlot(ownedPlacement, activityProvider, _events, ::adRequestBlockedError, ::onPresentationChanged, fullScreenArbiter, fullScreenAudioController) } as RewardedAdController</ID>
-    <ID>MaxLineLength:AndroidNativeAdPlatform.kt$AndroidNativeAdLoaderFacade$fun loadMany(request: com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest, count: Int, callback: NativeAdLoaderCallback)</ID>
     <ID>MaxLineLength:AndroidNativeAdPlatform.kt$GmaAndroidNativeAdLoaderFacade$override</ID>
     <ID>MaxLineLength:Fakes.kt$FakeAdManager$override fun rewardedInterstitial(placement: AdPlacement): RewardedInterstitialAdController</ID>
     <ID>MaxLineLength:IosAdMappers.kt$PublisherPrivacyPersonalizationState.Disabled -> requestConfiguration.publisherPrivacyPersonalizationState = GADPublisherPrivacyPersonalizationStateDisabled</ID>

@@ -53,7 +53,7 @@ disclosure side of enabling mediation.
 
 The "works on one platform" failure mode has a specific shape. An
 adapter version that is compatible with GMA 13.x on iOS may not
-be compatible with GMA Next-Gen 1.4.0 on Android, and the
+be compatible with Google Mobile Ads 25.6.0 on Android, and the
 incompatibility surfaces as a missing-class crash at adapter
 init time, not as a graceful "this adapter is not loaded". The
 fix is to check the adapter's compatibility matrix per platform
@@ -147,14 +147,9 @@ import dev.avinya.ads.adapterStartupWait
 adManager.adapterStartupWait = 1.seconds
 ```
 
-Google's mediation guide asks you to wait for adapter initialization so
-that every network takes part in the first request. Its guide to
-reducing first-impression latency also says to set an initialization
-timeout, and "proceed with the ad request after the time limit you set,
-or after initialization completes"
-([Google](https://developers.google.com/admob/android/next-gen/reduce-first-impression-latency));
-every example there uses five seconds. `adapterStartupWait` is that
-initialization timeout. Without a limit, one stalled
+Google recommends waiting for adapter initialization before the first
+mediated request. The CMP setting `adapterStartupWait` bounds that wait.
+Without a limit, one stalled
 adapter holds back every ad in the app for up to the SDK's own 30
 seconds. Set `AdManager.MAX_ADAPTER_STARTUP_WAIT` (30 seconds) to wait
 as long as the SDK does.

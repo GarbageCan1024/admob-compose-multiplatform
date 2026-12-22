@@ -155,8 +155,7 @@ public sealed interface AdEvent {
      *
      * **Platform Availability:**
      * - **iOS:** Emitted via `GADVideoControllerDelegate.videoControllerDidPlayVideo`.
-     * - **Android:** Not yet emitted — the GMA Next-Gen SDK does not expose video lifecycle
-     *   callbacks. Support will be added when that API ships upstream.
+     * - **Android:** This integration does not emit native video events.
      */
     public data class VideoStarted(
         override val placementId: String,
@@ -168,7 +167,7 @@ public sealed interface AdEvent {
      *
      * **Platform Availability:**
      * - **iOS:** Emitted via `GADVideoControllerDelegate.videoControllerDidPlayVideo`.
-     * - **Android:** Upstream limitation (GMA Next-Gen SDK omits video callbacks).
+     * - **Android:** This integration does not emit native video events.
      */
     public data class VideoPlayed(
         override val placementId: String,
@@ -180,7 +179,7 @@ public sealed interface AdEvent {
      *
      * **Platform Availability:**
      * - **iOS:** Emitted via `GADVideoControllerDelegate.videoControllerDidPauseVideo`.
-     * - **Android:** Upstream limitation (GMA Next-Gen SDK omits video callbacks).
+     * - **Android:** This integration does not emit native video events.
      */
     public data class VideoPaused(
         override val placementId: String,
@@ -192,7 +191,7 @@ public sealed interface AdEvent {
      *
      * **Platform Availability:**
      * - **iOS:** Emitted via `GADVideoControllerDelegate.videoControllerDidEndVideoPlayback`.
-     * - **Android:** Upstream limitation (GMA Next-Gen SDK omits video callbacks).
+     * - **Android:** This integration does not emit native video events.
      */
     public data class VideoEnded(
         override val placementId: String,
@@ -204,7 +203,7 @@ public sealed interface AdEvent {
      *
      * **Platform Availability:**
      * - **iOS:** Emitted via `GADVideoControllerDelegate.videoControllerDidMuteVideo` / `DidUnmuteVideo`.
-     * - **Android:** Upstream limitation (GMA Next-Gen SDK omits video callbacks).
+     * - **Android:** This integration does not emit native video events.
      */
     public data class VideoMuted(
         override val placementId: String,

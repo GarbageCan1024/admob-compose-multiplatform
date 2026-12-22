@@ -8,7 +8,7 @@ import DiagramFigure from './DiagramFigure.astro';
     <thead>
       <tr>
         <th scope="col">Format</th>
-        <th scope="col">Android — GMA Next-Gen, API 26+</th>
+        <th scope="col">Android — GMA, API 26+</th>
         <th scope="col">iOS — GMA 13.x, iOS 15+</th>
         <th scope="col">Notes</th>
       </tr>
@@ -98,22 +98,19 @@ import DiagramFigure from './DiagramFigure.astro';
         <td><span class="dg-mark" aria-hidden="true">✔</span> Supported — five events</td>
         <td>
           iOS emits VideoStarted, VideoPlayed, VideoPaused, VideoEnded and VideoMuted through
-          GADVideoControllerDelegate. The Android GMA Next-Gen SDK exposes no equivalent callback
-          surface on NativeAd, so Android emits none. This is an upstream SDK gap, not an admob-cmp
-          omission — do not rely on native video events for cross-platform logic.
+          GADVideoControllerDelegate. The Android implementation does not emit these events.
         </td>
       </tr>
       <tr>
         <th scope="row">
-          immersiveMode, customClickGesture, publisherProvidedId, categoryExclusions,
-          skipUninitializedAdapters
+          immersiveMode, customClickGesture
         </th>
         <td><span class="dg-mark" aria-hidden="true">✔</span> Supported</td>
         <td><span class="dg-mark" aria-hidden="true">✖</span> Silently ignored</td>
         <td>Android-only request options</td>
       </tr>
       <tr>
-        <th scope="row">customTargeting, placementId</th>
+        <th scope="row">customTargeting, placementId, publisherProvidedId, categoryExclusions</th>
         <td><span class="dg-mark" aria-hidden="true">✔</span> Supported</td>
         <td><span class="dg-mark" aria-hidden="true">✔</span> Supported</td>
         <td>Mapped on both platforms; placementId maps to placementID on iOS</td>

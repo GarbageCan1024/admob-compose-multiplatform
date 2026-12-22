@@ -5,60 +5,67 @@ import dev.avinya.ads.nativead.AdChoicesPlacement
 import dev.avinya.ads.nativead.NativeAdOptions
 import dev.avinya.ads.nativead.NativeMediaAspectRatio
 import dev.avinya.ads.nativead.SwipeGestureDirection
-import com.google.android.libraries.ads.mobile.sdk.common.AdChoicesPlacement as GmaAdChoicesPlacement
-import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
-import com.google.android.libraries.ads.mobile.sdk.common.AdSourceResponseInfo as GmaAdSourceResponseInfo
-import com.google.android.libraries.ads.mobile.sdk.common.AdValue as GmaAdValue
-import com.google.android.libraries.ads.mobile.sdk.common.AgeRestrictedTreatment as GmaAgeRestrictedTreatment
-import com.google.android.libraries.ads.mobile.sdk.common.BaseRequestBuilder
-import com.google.android.libraries.ads.mobile.sdk.common.ExperimentalApi
-import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
-import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
-import com.google.android.libraries.ads.mobile.sdk.common.PrecisionType
-import com.google.android.libraries.ads.mobile.sdk.common.RequestConfiguration as GmaRequestConfiguration
-import com.google.android.libraries.ads.mobile.sdk.common.ResponseInfo as GmaResponseInfo
-import com.google.android.libraries.ads.mobile.sdk.common.VideoOptions as GmaVideoOptions
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
+import com.google.ads.mediation.admob.AdMobAdapter
+import com.google.android.gms.ads.AbstractAdRequestBuilder
+import com.google.android.gms.ads.AdError as GmaAdError
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdValue as GmaAdValue
+import com.google.android.gms.ads.AdapterResponseInfo as GmaAdSourceResponseInfo
+import com.google.android.gms.ads.AgeRestrictedTreatment as GmaAgeRestrictedTreatment
+import com.google.android.gms.ads.FullScreenContentCallback
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.RequestConfiguration as GmaRequestConfiguration
+import com.google.android.gms.ads.ResponseInfo as GmaResponseInfo
+import com.google.android.gms.ads.VideoOptions as GmaVideoOptions
+import com.google.android.gms.ads.admanager.AdManagerAdRequest
+import com.google.android.gms.ads.nativead.NativeAdOptions as GmaNativeAdOptions
 
-internal fun AdRequestOptions.toAndroidAdRequest(adUnitId: String): AdRequest =
-    AdRequest.Builder(adUnitId).applyOptions(this).build()
+internal fun AdRequestOptions.toAndroidAdRequest(): AdRequest {
+    if (skipUninitializedAdapters) {
+        AdLogger.w("skipUninitializedAdapters is unavailable in play-services-ads. Wait for adapter readiness before loading.")
+    }
+    if (publisherProvidedId != null || categoryExclusions.isNotEmpty()) {
+        val builder = AdManagerAdRequest.Builder().applyOptions(this)
+        categoryExclusions.forEach(builder::addCategoryExclusion)
+        publisherProvidedId?.let(builder::setPublisherProvidedId)
+        return builder.build()
+    }
+    return AdRequest.Builder().applyOptions(this).build()
+}
 
-internal fun AdRequestOptions.toAndroidNativeAdRequest(adUnitId: String, nativeOptions: NativeAdOptions): NativeAdRequest {
-    val builder = NativeAdRequest.Builder(adUnitId, listOf(NativeAd.NativeAdType.NATIVE)).applyOptions(this)
-    if (nativeOptions.disableImageLoading) builder.disableImageDownloading()
-    builder.setMediaAspectRatio(nativeOptions.mediaAspectRatio.toAndroid())
-    builder.setAdChoicesPlacement(nativeOptions.adChoicesPlacement.toAndroid())
+internal fun NativeAdOptions.toAndroidNativeOptions(): GmaNativeAdOptions {
+    val builder = GmaNativeAdOptions.Builder()
+    builder.setReturnUrlsForImageAssets(disableImageLoading)
+    builder.setRequestMultipleImages(requestMultipleImages)
+    builder.setMediaAspectRatio(mediaAspectRatio.toAndroid())
+    builder.setAdChoicesPlacement(adChoicesPlacement.toAndroid())
     builder.setVideoOptions(
         GmaVideoOptions.Builder()
-            .setStartMuted(nativeOptions.videoOptions.startMuted)
-            .setCustomControlsRequested(nativeOptions.videoOptions.customControlsRequested)
-            .setClickToExpandRequested(nativeOptions.videoOptions.clickToExpandRequested)
+            .setStartMuted(videoOptions.startMuted)
+            .setCustomControlsRequested(videoOptions.customControlsRequested)
+            .setClickToExpandRequested(videoOptions.clickToExpandRequested)
             .build()
     )
-    nativeOptions.customClickGesture?.let {
+    customClickGesture?.let {
         builder.enableCustomClickGestureDirection(it.direction.toAndroid(), it.tapsAllowed)
     }
     return builder.build()
 }
 
-@OptIn(ExperimentalApi::class)
-internal fun <T : BaseRequestBuilder<T>> T.applyOptions(options: AdRequestOptions): T {
-    if (options.skipUninitializedAdapters) skipUninitializedAdapters()
+private fun <T : AbstractAdRequestBuilder<T>> T.applyOptions(options: AdRequestOptions): T {
     options.keywords.forEach(::addKeyword)
     options.contentUrl?.let(::setContentUrl)
-    if (options.neighboringContentUrls.isNotEmpty()) setNeighboringContentUrls(options.neighboringContentUrls)
+    if (options.neighboringContentUrls.isNotEmpty()) setNeighboringContentUrls(options.neighboringContentUrls.toList())
     options.requestAgent?.let(::setRequestAgent)
-    options.categoryExclusions.forEach(::addCategoryExclusion)
     options.customTargeting.forEach { (key, values) ->
-        if (values.size == 1) putCustomTargeting(key, values.first()) else putCustomTargeting(key, values)
+        if (values.size == 1) addCustomTargeting(key, values.first()) else addCustomTargeting(key, values)
     }
     if (options.googleExtras.isNotEmpty()) {
         val bundle = Bundle()
         options.googleExtras.forEach { (key, value) -> bundle.putString(key, value) }
-        setGoogleExtrasBundle(bundle)
+        addNetworkExtrasBundle(AdMobAdapter::class.java, bundle)
     }
-    options.publisherProvidedId?.let(::setPublisherProvidedId)
     options.placementId?.let(::setPlacementId)
     return this
 }
@@ -78,12 +85,12 @@ private fun AgeRestrictedTreatment.toAndroid(): GmaAgeRestrictedTreatment = when
     AgeRestrictedTreatment.Teen -> GmaAgeRestrictedTreatment.TEEN
 }
 
-private fun MaxAdContentRating.toAndroid(): GmaRequestConfiguration.MaxAdContentRating = when (this) {
-    MaxAdContentRating.Unspecified -> GmaRequestConfiguration.MaxAdContentRating.MAX_AD_CONTENT_RATING_UNSPECIFIED
-    MaxAdContentRating.General -> GmaRequestConfiguration.MaxAdContentRating.MAX_AD_CONTENT_RATING_G
-    MaxAdContentRating.ParentalGuidance -> GmaRequestConfiguration.MaxAdContentRating.MAX_AD_CONTENT_RATING_PG
-    MaxAdContentRating.Teen -> GmaRequestConfiguration.MaxAdContentRating.MAX_AD_CONTENT_RATING_T
-    MaxAdContentRating.MatureAudience -> GmaRequestConfiguration.MaxAdContentRating.MAX_AD_CONTENT_RATING_MA
+private fun MaxAdContentRating.toAndroid(): String = when (this) {
+    MaxAdContentRating.Unspecified -> GmaRequestConfiguration.MAX_AD_CONTENT_RATING_UNSPECIFIED
+    MaxAdContentRating.General -> GmaRequestConfiguration.MAX_AD_CONTENT_RATING_G
+    MaxAdContentRating.ParentalGuidance -> GmaRequestConfiguration.MAX_AD_CONTENT_RATING_PG
+    MaxAdContentRating.Teen -> GmaRequestConfiguration.MAX_AD_CONTENT_RATING_T
+    MaxAdContentRating.MatureAudience -> GmaRequestConfiguration.MAX_AD_CONTENT_RATING_MA
 }
 
 private fun PublisherPrivacyPersonalizationState.toAndroid(): GmaRequestConfiguration.PublisherPrivacyPersonalizationState = when (this) {
@@ -92,33 +99,55 @@ private fun PublisherPrivacyPersonalizationState.toAndroid(): GmaRequestConfigur
     PublisherPrivacyPersonalizationState.Disabled -> GmaRequestConfiguration.PublisherPrivacyPersonalizationState.DISABLED
 }
 
-internal fun NativeMediaAspectRatio.toAndroid(): NativeAd.NativeMediaAspectRatio = when (this) {
-    NativeMediaAspectRatio.Unknown -> NativeAd.NativeMediaAspectRatio.UNKNOWN
-    NativeMediaAspectRatio.Any -> NativeAd.NativeMediaAspectRatio.ANY
-    NativeMediaAspectRatio.Landscape -> NativeAd.NativeMediaAspectRatio.LANDSCAPE
-    NativeMediaAspectRatio.Portrait -> NativeAd.NativeMediaAspectRatio.PORTRAIT
-    NativeMediaAspectRatio.Square -> NativeAd.NativeMediaAspectRatio.SQUARE
+internal fun NativeMediaAspectRatio.toAndroid(): Int = when (this) {
+    NativeMediaAspectRatio.Unknown -> GmaNativeAdOptions.NATIVE_MEDIA_ASPECT_RATIO_UNKNOWN
+    NativeMediaAspectRatio.Any -> GmaNativeAdOptions.NATIVE_MEDIA_ASPECT_RATIO_ANY
+    NativeMediaAspectRatio.Landscape -> GmaNativeAdOptions.NATIVE_MEDIA_ASPECT_RATIO_LANDSCAPE
+    NativeMediaAspectRatio.Portrait -> GmaNativeAdOptions.NATIVE_MEDIA_ASPECT_RATIO_PORTRAIT
+    NativeMediaAspectRatio.Square -> GmaNativeAdOptions.NATIVE_MEDIA_ASPECT_RATIO_SQUARE
 }
 
-internal fun AdChoicesPlacement.toAndroid(): GmaAdChoicesPlacement = when (this) {
-    AdChoicesPlacement.TopLeft -> GmaAdChoicesPlacement.TOP_LEFT
-    AdChoicesPlacement.TopRight -> GmaAdChoicesPlacement.TOP_RIGHT
-    AdChoicesPlacement.BottomRight -> GmaAdChoicesPlacement.BOTTOM_RIGHT
-    AdChoicesPlacement.BottomLeft -> GmaAdChoicesPlacement.BOTTOM_LEFT
+internal fun AdChoicesPlacement.toAndroid(): Int = when (this) {
+    AdChoicesPlacement.TopLeft -> GmaNativeAdOptions.ADCHOICES_TOP_LEFT
+    AdChoicesPlacement.TopRight -> GmaNativeAdOptions.ADCHOICES_TOP_RIGHT
+    AdChoicesPlacement.BottomRight -> GmaNativeAdOptions.ADCHOICES_BOTTOM_RIGHT
+    AdChoicesPlacement.BottomLeft -> GmaNativeAdOptions.ADCHOICES_BOTTOM_LEFT
 }
 
-internal fun SwipeGestureDirection.toAndroid(): NativeAd.SwipeGestureDirection = when (this) {
-    SwipeGestureDirection.Right -> NativeAd.SwipeGestureDirection.RIGHT
-    SwipeGestureDirection.Left -> NativeAd.SwipeGestureDirection.LEFT
-    SwipeGestureDirection.Up -> NativeAd.SwipeGestureDirection.UP
-    SwipeGestureDirection.Down -> NativeAd.SwipeGestureDirection.DOWN
+internal fun SwipeGestureDirection.toAndroid(): Int = when (this) {
+    SwipeGestureDirection.Right -> GmaNativeAdOptions.SWIPE_GESTURE_DIRECTION_RIGHT
+    SwipeGestureDirection.Left -> GmaNativeAdOptions.SWIPE_GESTURE_DIRECTION_LEFT
+    SwipeGestureDirection.Up -> GmaNativeAdOptions.SWIPE_GESTURE_DIRECTION_UP
+    SwipeGestureDirection.Down -> GmaNativeAdOptions.SWIPE_GESTURE_DIRECTION_DOWN
 }
 
-internal fun LoadAdError.toAdError(): AdError =
-    AdError(code = code.toString(), message = message, responseInfo = responseInfo.toCommon())
+// Adapter-specific domains may reuse Google's integer codes with different meanings.
+internal fun LoadAdError.toAdError(): AdError {
+    val name = if (domain != MobileAds.ERROR_DOMAIN) "$domain:$code" else when (code) {
+        AdRequest.ERROR_CODE_INTERNAL_ERROR -> "INTERNAL_ERROR"
+        AdRequest.ERROR_CODE_INVALID_REQUEST -> "INVALID_REQUEST"
+        AdRequest.ERROR_CODE_NETWORK_ERROR -> "NETWORK_ERROR"
+        AdRequest.ERROR_CODE_NO_FILL -> "NO_FILL"
+        AdRequest.ERROR_CODE_APP_ID_MISSING -> "APP_ID_MISSING"
+        AdRequest.ERROR_CODE_REQUEST_ID_MISMATCH -> "REQUEST_ID_MISMATCH"
+        AdRequest.ERROR_CODE_INVALID_AD_STRING -> "INVALID_AD_STRING"
+        AdRequest.ERROR_CODE_MEDIATION_NO_FILL -> "MEDIATION_NO_FILL"
+        else -> "GMA_$code"
+    }
+    return AdError(code = name, message = message, responseInfo = responseInfo.toCommon())
+}
 
-internal fun FullScreenContentError.toAdError(): AdError =
-    AdError(code = code.toString(), message = message)
+internal fun GmaAdError.toAdError(): AdError {
+    val name = if (domain != MobileAds.ERROR_DOMAIN) "$domain:$code" else when (code) {
+        FullScreenContentCallback.ERROR_CODE_INTERNAL_ERROR -> "INTERNAL_ERROR"
+        FullScreenContentCallback.ERROR_CODE_AD_REUSED -> "AD_REUSED"
+        FullScreenContentCallback.ERROR_CODE_NOT_READY -> "NOT_READY"
+        FullScreenContentCallback.ERROR_CODE_APP_NOT_FOREGROUND -> "APP_NOT_FOREGROUND"
+        FullScreenContentCallback.ERROR_CODE_MEDIATION_SHOW_ERROR -> "MEDIATION_SHOW_ERROR"
+        else -> code.toString()
+    }
+    return AdError(code = name, message = message)
+}
 
 // AdResponseInfo is declared Compose-stable on the promise that it's deeply immutable
 // (compose_compiler_config.conf). That promise depends on this constructor: `extras` and
@@ -128,10 +157,10 @@ internal fun FullScreenContentError.toAdError(): AdError =
 internal fun GmaResponseInfo?.toCommon(): AdResponseInfo? = this?.let {
     AdResponseInfo(
         responseId = responseId,
-        adapterClassName = adapterClassName,
+        adapterClassName = mediationAdapterClassName,
         extras = responseExtras.toStringMap(),
-        loadedAdNetworkResponseInfo = loadedAdSourceResponseInfo.toCommon(),
-        adNetworkResponseInfos = adSourceResponses.mapNotNull { source -> source.toCommon() }
+        loadedAdNetworkResponseInfo = loadedAdapterResponseInfo.toCommon(),
+        adNetworkResponseInfos = adapterResponses.mapNotNull { source -> source.toCommon() }
     )
 }
 
@@ -140,21 +169,21 @@ private fun GmaAdSourceResponseInfo?.toCommon(): AdNetworkResponseInfo? = this?.
         adapterClassName = adapterClassName,
         latencyMillis = latencyMillis,
         error = adError?.let { error -> AdError(code = error.code.toString(), message = error.message) },
-        adSourceName = name,
-        adSourceId = id,
-        adSourceInstanceName = instanceName,
-        adSourceInstanceId = instanceId
+        adSourceName = adSourceName,
+        adSourceId = adSourceId,
+        adSourceInstanceName = adSourceInstanceName,
+        adSourceInstanceId = adSourceInstanceId
     )
 }
 
 internal fun GmaAdValue.toCommon(): AdValue =
     AdValue(valueMicros = valueMicros, currencyCode = currencyCode, precision = precisionType.toCommon())
 
-private fun PrecisionType.toCommon(): AdValuePrecision = when (this) {
-    PrecisionType.ESTIMATED -> AdValuePrecision.Estimated
-    PrecisionType.PUBLISHER_PROVIDED -> AdValuePrecision.PublisherProvided
-    PrecisionType.PRECISE -> AdValuePrecision.Precise
-    PrecisionType.UNKNOWN -> AdValuePrecision.Unknown
+private fun Int.toCommon(): AdValuePrecision = when (this) {
+    GmaAdValue.PrecisionType.ESTIMATED -> AdValuePrecision.Estimated
+    GmaAdValue.PrecisionType.PUBLISHER_PROVIDED -> AdValuePrecision.PublisherProvided
+    GmaAdValue.PrecisionType.PRECISE -> AdValuePrecision.Precise
+    else -> AdValuePrecision.Unknown
 }
 
 private fun Bundle?.toStringMap(): Map<String, String> {

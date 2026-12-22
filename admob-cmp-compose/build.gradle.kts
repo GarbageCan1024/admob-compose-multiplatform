@@ -72,7 +72,7 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
-            implementation(libs.google.ads.mobile.sdk)
+            implementation(libs.google.play.services.ads)
             implementation(libs.google.user.messaging.platform)
         }
         commonTest.dependencies {

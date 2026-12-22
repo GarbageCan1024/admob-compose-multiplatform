@@ -56,12 +56,8 @@ private fun DeclaredAppId.normalized(): DeclaredAppId =
  *
  * What "agree" means, and what actually consumes [declared], differs by platform — see
  * [declaredAppIdConsumerDescription] for the per-platform explanation baked into the message.
- * On Android, `AndroidManifest.xml`'s `APPLICATION_ID` meta-data is read by the User Messaging
- * Platform SDK for consent, while GMA Next-Gen itself initializes with `AdConfig.androidAppId`
- * directly and never touches that manifest value — so an Android mismatch here means GMA and
- * UMP could resolve two different apps' identities, not that "GMA will use the wrong one". On
- * iOS, `Info.plist`'s `GADApplicationIdentifier` really is what the native Google Mobile Ads
- * SDK itself resolves and uses at startup.
+ * On Android both GMA and UMP read APPLICATION_ID. On iOS GMA reads
+ * GADApplicationIdentifier.
  *
  * This builds the MESSAGE only; [appIdVerdict] decides whether that message warns or blocks, so
  * the text here stays severity-neutral. [DeclaredAppId.Unknown] is deliberately never reported —
@@ -115,9 +111,7 @@ internal sealed interface AppIdVerdict {
  * Applies [policy] to the platform declaration.
  *
  * @param requiredByPlatformSdk whether the platform's OWN ad SDK resolves its identity from
- *   [declared]. True on iOS (`GADApplicationIdentifier`), false on Android (where the manifest
- *   value is UMP's and GMA Next-Gen reads `AdConfig` instead). This is what makes a missing
- *   declaration fatal on one platform and merely wrong on the other.
+ *   [declared]. Both the Android and iOS GMA integrations require it.
  */
 internal fun appIdVerdict(
     configuredAppId: String,

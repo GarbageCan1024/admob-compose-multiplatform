@@ -88,7 +88,7 @@ public object AdErrorCode {
 
 /**
  * Shared retry classification for all platform load paths. Platform mappers
- * preserve their native diagnostic codes: Android exposes enum names and iOS
+ * preserve their native diagnostic codes: Android maps Google error codes to names and iOS
  * exposes GMA numeric error codes.
  */
 internal fun AdError.isRetryableLoadFailure(): Boolean = code in retryableLoadFailureCodes

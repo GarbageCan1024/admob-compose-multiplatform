@@ -194,7 +194,7 @@ public data class AdRequestOptions(
      * [AdEvent.placementId] reports.
      */
     val placementId: Long? = null,
-    /** **Android only.** Skip-uninitialized-adapters flag; ignored on iOS. */
+    /** Retained for compatibility. Unsupported by play-services-ads and ignored on iOS. */
     val skipUninitializedAdapters: Boolean = false
 )
 

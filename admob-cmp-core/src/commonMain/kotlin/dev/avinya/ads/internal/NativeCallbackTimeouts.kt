@@ -25,7 +25,7 @@ internal object InitializationTimeouts {
      *
      * Deliberately GREATER than the 30 seconds GMA itself waits. Both platforms document the same
      * internal bound — the completion fires once the SDK and its mediation adapters finish
-     * initializing, *or* after a 30-second timeout (GMA Next-Gen Android `MobileAds.initialize`,
+     * initializing, *or* after a 30-second timeout (Google Mobile Ads Android `MobileAds.initialize`,
      * GMA iOS `startWithCompletionHandler`). An outer watchdog set to that same nominal value
      * races GMA's own fallback and can report a false failure for a slow — but ultimately
      * successful — mediation setup, which is precisely the case that fallback exists to resolve.

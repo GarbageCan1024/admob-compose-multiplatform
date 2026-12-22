@@ -36,8 +36,8 @@ ksp = "2.3.11"
 # --- admob-cmp-core (Google Mobile Ads / UMP) ---
 gmaIos = "13.9.0"       # GMA iOS XCFramework (downloaded by admob-cmp-core at build time)
 gmaUmpIos = "3.1.0"     # UMP iOS XCFramework
-gmaNextGen = "1.4.0"     # Android GMA Next-Gen SDK
-gmaUmp = "4.0.0"        # Android UMP (also pulled transitively by gmaNextGen)
+gmaAndroid = "25.6.0"   # Google Mobile Ads SDK for Android
+gmaUmp = "4.0.0"        # Android UMP
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -60,7 +60,7 @@ androidx-lifecycle-process = { module = "androidx.lifecycle:lifecycle-process", 
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
-google-ads-mobile-sdk = { module = "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk", version.ref = "gmaNextGen" }
+google-play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "gmaAndroid" }
 google-user-messaging-platform = { module = "com.google.android.ump:user-messaging-platform", version.ref = "gmaUmp" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }

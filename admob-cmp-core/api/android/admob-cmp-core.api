@@ -1090,15 +1090,15 @@ public final class dev/avinya/ads/AgeRestrictedTreatment : java/lang/Enum {
 
 public final class dev/avinya/ads/AndroidBannerAdControllerKt {
 	public static final fun attachAndroidBanner (Ldev/avinya/ads/BannerAdController;)V
-	public static final fun currentAndroidBannerAd (Ldev/avinya/ads/BannerAdController;)Lcom/google/android/libraries/ads/mobile/sdk/banner/BannerAd;
-	public static final fun currentAndroidBannerView (Ldev/avinya/ads/BannerAdController;)Lcom/google/android/libraries/ads/mobile/sdk/banner/AdView;
+	public static final fun currentAndroidBannerAd (Ldev/avinya/ads/BannerAdController;)Lcom/google/android/gms/ads/AdView;
+	public static final fun currentAndroidBannerView (Ldev/avinya/ads/BannerAdController;)Lcom/google/android/gms/ads/AdView;
 	public static final fun detachAndroidBanner (Ldev/avinya/ads/BannerAdController;)V
 	public static final fun registerAndroidBannerGeometry (Ldev/avinya/ads/BannerAdController;Ldev/avinya/ads/BannerGeometry;Ldev/avinya/ads/AdSizePolicy;Ldev/avinya/ads/AdRequestOptions;)V
 }
 
 public final class dev/avinya/ads/AndroidBannerSizingKt {
 	public static final fun screenWidthDp (Landroid/app/Activity;)I
-	public static final fun toAndroidAdSize (Ldev/avinya/ads/AdSizePolicy;Landroid/app/Activity;I)Lcom/google/android/libraries/ads/mobile/sdk/banner/AdSize;
+	public static final fun toAndroidAdSize (Ldev/avinya/ads/AdSizePolicy;Landroid/app/Activity;I)Lcom/google/android/gms/ads/AdSize;
 }
 
 public final class dev/avinya/ads/AppIdVerificationPolicy : java/lang/Enum {
@@ -1634,7 +1634,7 @@ public final class dev/avinya/ads/nativead/AdChoicesPlacement : java/lang/Enum {
 }
 
 public abstract interface class dev/avinya/ads/nativead/AndroidNativeAdRenderLease {
-	public abstract fun getAd ()Lcom/google/android/libraries/ads/mobile/sdk/nativead/NativeAd;
+	public abstract fun getAd ()Lcom/google/android/gms/ads/nativead/NativeAd;
 	public abstract fun getAdInstanceId ()Ljava/lang/String;
 	public abstract fun release ()V
 }

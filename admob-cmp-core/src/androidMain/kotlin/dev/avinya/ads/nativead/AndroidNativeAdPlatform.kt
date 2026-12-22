@@ -1,5 +1,6 @@
 package dev.avinya.ads.nativead
 
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import dev.avinya.ads.AdAttemptResult
@@ -13,13 +14,13 @@ import dev.avinya.ads.internal.NativeAdPlatform
 import dev.avinya.ads.internal.NativeAdPlatformBatch
 import dev.avinya.ads.internal.suspendSingleShot
 import dev.avinya.ads.toAdError
-import dev.avinya.ads.toAndroidNativeAdRequest
+import dev.avinya.ads.toAndroidAdRequest
+import dev.avinya.ads.toAndroidNativeOptions
 import dev.avinya.ads.toCommon
-import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdEventCallback
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoader
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdLoader
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.nativead.NativeAd
 import java.util.IdentityHashMap
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicBoolean
@@ -30,6 +31,7 @@ internal data class AndroidLoadedNativeAd(
     val ad: NativeAd,
     val responseInfo: AdResponseInfo?,
     val mediaInfo: NativeMediaInfo?,
+    val events: AndroidNativeEvents = AndroidNativeEvents(),
 ) {
     internal val destroyGate = AndroidNativeDestroyGate()
 }
@@ -42,26 +44,76 @@ internal class AndroidNativeDestroyGate {
     }
 }
 
-/** Small façade so host tests can drive the GMA terminal-callback protocol. */
+internal class AndroidNativeEvents {
+    var impression: (() -> Unit)? = null
+    var click: (() -> Unit)? = null
+}
+
+internal interface NativeAdLoaderCallback {
+    fun onNativeAdLoaded(nativeAd: NativeAd, events: AndroidNativeEvents = AndroidNativeEvents())
+    fun onAdFailedToLoad(adError: LoadAdError)
+    fun onAdLoadingCompleted()
+}
+
 internal interface AndroidNativeAdLoaderFacade {
-    fun loadOne(request: com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest, callback: NativeAdLoaderCallback)
-    fun loadMany(request: com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest, count: Int, callback: NativeAdLoaderCallback)
+    fun loadOne(request: AdPlacement, callback: NativeAdLoaderCallback)
+    fun loadMany(request: AdPlacement, count: Int, callback: NativeAdLoaderCallback)
 }
 
-internal object GmaAndroidNativeAdLoaderFacade : AndroidNativeAdLoaderFacade {
-    override fun loadOne(request: com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest, callback: NativeAdLoaderCallback) {
-        NativeAdLoader.load(request, callback)
-    }
+private class GmaAndroidNativeAdLoaderFacade(private val context: Context) : AndroidNativeAdLoaderFacade {
+    override fun loadOne(request: AdPlacement, callback: NativeAdLoaderCallback) =
+        loadMany(request, 1, callback)
 
-    override fun loadMany(request: com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest, count: Int, callback: NativeAdLoaderCallback) {
-        NativeAdLoader.load(request, count, callback)
+    // GMA routes clicks and impressions to an AdLoader, with no ad argument. Give each
+    // creative its own listener so parallel Google-only fills retain their instance IDs.
+    override fun loadMany(request: AdPlacement, count: Int, callback: NativeAdLoaderCallback) {
+        val batch = NativeLoadBatch(count, callback)
+        val options = request.nativeOptions.toAndroidNativeOptions()
+        repeat(count) {
+            val listener = NativeLoadListener(batch)
+            AdLoader.Builder(context, request.androidAdUnitId)
+                .withNativeAdOptions(options)
+                .withAdListener(listener)
+                .forNativeAd(listener::loaded)
+                .build()
+                .loadAd(request.requestOptions.toAndroidAdRequest())
+        }
     }
 }
 
-/** Android implementation of the Task-4 platform boundary. */
+internal class NativeLoadBatch(private var remaining: Int, private val callback: NativeAdLoaderCallback) {
+    fun settle(deliver: (NativeAdLoaderCallback) -> Unit) {
+        deliver(callback)
+        if (--remaining == 0) callback.onAdLoadingCompleted()
+    }
+}
+
+// GMA delivers AdListener callbacks on Main. Release the batch reference on settlement
+// so a displayed ad cannot retain other results or the loading continuation.
+internal class NativeLoadListener(private var batch: NativeLoadBatch?) : AdListener() {
+    private val events = AndroidNativeEvents()
+
+    fun loaded(ad: NativeAd) {
+        val target = batch ?: return ad.destroy()
+        batch = null
+        target.settle { it.onNativeAdLoaded(ad, events) }
+    }
+
+    override fun onAdFailedToLoad(error: LoadAdError) {
+        val target = batch ?: return
+        batch = null
+        target.settle { it.onAdFailedToLoad(error) }
+    }
+
+    override fun onAdClicked() { events.click?.invoke() }
+    override fun onAdImpression() { events.impression?.invoke() }
+}
+
 internal class AndroidNativeAdPlatform(
-    private val loader: AndroidNativeAdLoaderFacade = GmaAndroidNativeAdLoaderFacade,
+    private val loader: AndroidNativeAdLoaderFacade,
 ) : NativeAdPlatform<AndroidLoadedNativeAd> {
+    constructor(context: Context) : this(GmaAndroidNativeAdLoaderFacade(context))
+
     private val placementIds = Collections.synchronizedMap(IdentityHashMap<AndroidLoadedNativeAd, String>())
 
     override suspend fun load(
@@ -83,12 +135,11 @@ internal class AndroidNativeAdPlatform(
         try {
             val result = withContext(Dispatchers.Main.immediate) {
                 require(count > 0) { "Native-ad load count must be positive." }
-                val request = placement.requestOptions.toAndroidNativeAdRequest(placement.androidAdUnitId, placement.nativeOptions)
                 when (placement.nativeOptions.batching) {
-                    NativeAdBatching.Sequential -> loadSequential(placement, request, count, produced)
+                    NativeAdBatching.Sequential -> loadSequential(placement, count, produced)
                     NativeAdBatching.GoogleOnly -> {
                         require(count in 1..5) { "Google-only native-ad batches must request between 1 and 5 ads." }
-                        loadRequest(placement, request, count, multiAd = true)
+                        loadRequest(placement, count, multiAd = true)
                             .also { if (it is AdAttemptResult.Success) produced += it.value.ads }
                     }
                 }
@@ -102,13 +153,12 @@ internal class AndroidNativeAdPlatform(
 
     private suspend fun loadSequential(
         placement: AdPlacement,
-        request: com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest,
         count: Int,
         /** Caller-owned accumulator, so a cancellation mid-batch can still find these ads. */
         ads: MutableList<AndroidLoadedNativeAd>,
     ): AdAttemptResult<NativeAdPlatformBatch<AndroidLoadedNativeAd>> {
         repeat(count) {
-            when (val next = loadRequest(placement, request, 1, multiAd = false)) {
+            when (val next = loadRequest(placement, 1, multiAd = false)) {
                 is AdAttemptResult.Failure -> {
                     if (ads.isEmpty()) return next
                     return AdAttemptResult.Success(NativeAdPlatformBatch(ads.toList(), next.error))
@@ -126,7 +176,6 @@ internal class AndroidNativeAdPlatform(
 
     private suspend fun loadRequest(
         placement: AdPlacement,
-        request: com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest,
         count: Int,
         multiAd: Boolean,
     ): AdAttemptResult<NativeAdPlatformBatch<AndroidLoadedNativeAd>> = suspendSingleShot { continuation ->
@@ -150,10 +199,11 @@ internal class AndroidNativeAdPlatform(
         }
 
         val callback = object : NativeAdLoaderCallback {
-            override fun onNativeAdLoaded(nativeAd: NativeAd) {
+            override fun onNativeAdLoaded(nativeAd: NativeAd, events: AndroidNativeEvents) {
                 val loaded = AndroidLoadedNativeAd(
                     ad = nativeAd,
-                    responseInfo = nativeAd.getResponseInfo().toCommon(),
+                    events = events,
+                    responseInfo = nativeAd.responseInfo.toCommon(),
                     mediaInfo = nativeAd.readSessionMediaInfo(),
                 )
                 placementIds[loaded] = placement.id
@@ -216,18 +266,16 @@ internal class AndroidNativeAdPlatform(
             }
         }
 
-        if (multiAd) loader.loadMany(request, count, callback) else loader.loadOne(request, callback)
+        if (multiAd) loader.loadMany(placement, count, callback) else loader.loadOne(placement, callback)
     }
 
     override suspend fun bindEvents(ad: AndroidLoadedNativeAd, adInstanceId: String, emit: (AdEvent) -> Unit) {
         withContext(Dispatchers.Main.immediate) {
             val placementId = placementIds[ad] ?: ""
-            ad.ad.adEventCallback = object : NativeAdEventCallback {
-                override fun onAdImpression() = emit(AdEvent.Impression(adInstanceId = adInstanceId, placementId = placementId))
-                override fun onAdClicked() = emit(AdEvent.Clicked(adInstanceId = adInstanceId, placementId = placementId))
-                override fun onAdPaid(value: com.google.android.libraries.ads.mobile.sdk.common.AdValue) {
-                    emit(AdEvent.Paid(placementId, PaidEvent(placementId, value.toCommon(), ad.responseInfo), adInstanceId))
-                }
+            ad.events.impression = { emit(AdEvent.Impression(adInstanceId = adInstanceId, placementId = placementId)) }
+            ad.events.click = { emit(AdEvent.Clicked(adInstanceId = adInstanceId, placementId = placementId)) }
+            ad.ad.setOnPaidEventListener { value ->
+                emit(AdEvent.Paid(placementId, PaidEvent(placementId, value.toCommon(), ad.responseInfo), adInstanceId))
             }
         }
     }
@@ -236,7 +284,9 @@ internal class AndroidNativeAdPlatform(
         ad.destroyGate.destroyOnce {
             placementIds.remove(ad)
             val teardown = {
-                ad.ad.adEventCallback = null
+                ad.events.click = null
+                ad.events.impression = null
+                ad.ad.setOnPaidEventListener(null)
                 ad.ad.destroy()
             }
             if (Looper.myLooper() == Looper.getMainLooper()) teardown() else Handler(Looper.getMainLooper()).post(teardown)
@@ -252,7 +302,7 @@ private fun NativeAd.readSessionMediaInfo(): NativeMediaInfo? {
     val mediaContent = mediaContent ?: return null
     return NativeMediaInfo(
         aspectRatio = (mediaContent.aspectRatio as? Float)?.takeIf { it > 0f },
-        hasVideoContent = mediaContent.hasVideoContent,
+        hasVideoContent = mediaContent.hasVideoContent(),
         durationSeconds = mediaContent.duration.takeIf { it > 0f }?.toDouble(),
     )
 }

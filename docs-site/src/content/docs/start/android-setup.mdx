@@ -28,8 +28,8 @@ Google Mobile Ads requires an Application Identifier declared in your Android ap
 
 - **Metadata Location**: Place `<meta-data>` inside the `<application>` tag of the runnable Android application module (`androidApp`), not inside a shared Kotlin library module.
 - **Identifier Format**: Application IDs use a tilde separator (`ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXXXX`). Providing an Ad Unit ID (which uses a slash separator) will cause initialisation failure or runtime crashes.
-- **Consent Identity**: UMP reads `com.google.android.gms.ads.APPLICATION_ID` from the manifest, while GMA Next-Gen initializes from `AdConfig.androidAppId`. Missing or mismatched metadata can make consent and ads resolve different applications and must be fixed.
-- **App ID Preflight**: During `initialize()`, the SDK checks `AdConfig.androidAppId` against the manifest value. `FailWhenUnusable` (the default) warns and continues on Android, `Strict` rejects before UMP or GMA is touched, and `WarnOnly` always warns and continues. We recommend adding `AdAppIdVerification.policy = AppIdVerificationPolicy.Strict` at app startup, before the first `initialize()`, for new integrations. It turns app-ID mismatches into a deterministic `APP_ID_INVALID` failure instead of a warning, and becomes the default in 3.0.0.
+- **Application identity**  GMA and UMP both read `com.google.android.gms.ads.APPLICATION_ID` at runtime. Match it to `AdConfig.androidAppId`. Invalid metadata can stop the app during provider startup.
+- **App ID Preflight**: During `initialize()`, the SDK checks `AdConfig.androidAppId` against the manifest value. `FailWhenUnusable` (the default) rejects a missing ID and warns on a mismatch, `Strict` rejects before UMP or GMA is touched, and `WarnOnly` always warns and continues. We recommend adding `AdAppIdVerification.policy = AppIdVerificationPolicy.Strict` at app startup, before the first `initialize()`, for new integrations. It turns app-ID mismatches into a deterministic `APP_ID_INVALID` failure instead of a warning, and becomes the default in 3.0.0.
 
 ## Managing the AD_ID permission
 
@@ -64,7 +64,7 @@ AdMob CMP 2.8.0 is built and tested against the following toolchain specificatio
 | Compile SDK (`compileSdk`) | API 37 |
 | Target SDK (`targetSdk`) | API 36 |
 | Android Gradle Plugin (AGP) | 9.2.1 |
-| Google Mobile Ads Next-Gen SDK | 1.4.0 (transitive) |
+| Google Mobile Ads SDK | 25.6.0 (transitive) |
 | User Messaging Platform SDK | 4.0.0 (transitive) |
 
 ### Repository resolution

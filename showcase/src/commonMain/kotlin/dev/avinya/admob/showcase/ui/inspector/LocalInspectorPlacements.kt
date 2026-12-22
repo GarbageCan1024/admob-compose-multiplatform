@@ -22,8 +22,8 @@ val LocalInspectorPlacements: ProvidableCompositionLocal<List<AdPlacement>> = co
 /**
  * `true` when running on the Android source set, `false` on iOS.
  *
- * The Inspector needs the platform distinction to surface the GMA Next-Gen
- * gap (no native video events on Android) — `expect`/`actual` keeps that a
+ * The Inspector needs the platform distinction to surface the platform difference
+ * in native video support (no native video events on Android) — `expect`/`actual` keeps that a
  * compile-time fact, not a runtime check that could regress silently.
  */
 expect val isAndroid: Boolean

@@ -68,8 +68,7 @@ class AppIdPreflightTest {
 
     @Test
     fun `a missing declaration the platform SDK does not need only warns by default`() {
-        // Android: the manifest value is UMP's, and GMA Next-Gen initializes from AdConfig.
-        // Apps that ship this way serve ads today; a minor release must not break them.
+        // Synthetic backend that does not require a platform declaration.
         assertIs<AppIdVerdict.Warn>(verdict(DeclaredAppId.Missing, requiredByPlatformSdk = false))
     }
 
@@ -92,7 +91,6 @@ class AppIdPreflightTest {
 
     @Test
     fun `a blank declaration the platform SDK does not need only warns by default`() {
-        // Android keeps the missing-declaration severity: GMA Next-Gen initializes from AdConfig.
         assertIs<AppIdVerdict.Warn>(verdict(DeclaredAppId.Present(""), requiredByPlatformSdk = false))
     }
 

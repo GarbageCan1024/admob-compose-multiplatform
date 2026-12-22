@@ -13,7 +13,7 @@ import dev.avinya.ads.nativead.NativeMediaInfo
 /**
  * Platform boundary for the native-ad coordinator. The shared coordinator
  * drives loads through this interface; the actual GMA / UMP integration
- * lives in the platform implementation (Android: `GMA Next-Gen`,
+ * lives in the platform implementation (Android: `Google Mobile Ads`,
  * iOS: `GMA 13.x`).
  *
  * The platform implementation reads

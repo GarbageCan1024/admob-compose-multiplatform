@@ -19,7 +19,7 @@ import ModuleMap from '../../../components/diagrams/ModuleMap.astro';
 | `dev.avinya.ads:admob-cmp-compose` | Compose Multiplatform UI integration: `BannerAdView`, session-aware `NativeAdView`, viewport bindings, and `rememberAdManager`. |
 | `dev.avinya.ads.admob-cmp` (Gradle Plugin) | Gradle plugin managing version-stamped iOS native test framework dependencies and linker flags for Kotlin/Native test binaries. |
 
-`androidMain` provides `AndroidGoogleAdManager` with slots, native-session platform loading and banner handling over the Android GMA Next-Gen SDK, the `AdMob.manager(context)` singleton, and process lifecycle monitoring (`ProcessLifecycleOwner`).
+`androidMain` provides `AndroidGoogleAdManager` with slots, native-session platform loading and banner handling over the Android GMA SDK, the `AdMob.manager(context)` singleton, and process lifecycle monitoring (`ProcessLifecycleOwner`).
 
 `iosMain` provides `IosGoogleAdManager` over Kotlin/Native cinterop bindings, a Kotlin UIKit native-ad renderer, and application lifecycle event observers via `NSNotificationCenter`.
 

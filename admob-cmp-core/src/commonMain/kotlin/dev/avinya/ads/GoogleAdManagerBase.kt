@@ -210,19 +210,14 @@ internal abstract class GoogleAdManagerBase :
 
     /**
      * Human-readable description of what actually consumes [declaredAppId] and how that relates
-     * to [appId], for the configuration warning. Deliberately per-platform: on Android the
-     * consumer is UMP, not GMA itself — see [appIdConfigurationWarningOrNull]'s KDoc for why
-     * that distinction matters.
+     * to [appId], for the configuration warning. Android GMA and UMP both read it.
      */
     internal open val declaredAppIdConsumerDescription: String = ""
 
     /**
      * Whether the platform's own ad SDK resolves its identity from [declaredAppId].
      *
-     * True on iOS, where `GADMobileAds` reads `GADApplicationIdentifier` at startup and cannot
-     * initialize without it. False on Android, where GMA Next-Gen initializes from
-     * `AdConfig.androidAppId` and the manifest value belongs to UMP. This is the difference
-     * that makes a missing declaration fatal on one platform and a warning on the other.
+     * Both Android and iOS override this for GMA. Other backends can opt in.
      */
     internal open val declaredAppIdRequiredByPlatformSdk: Boolean = false
 

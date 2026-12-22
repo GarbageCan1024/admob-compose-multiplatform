@@ -8,7 +8,7 @@
       "dev.avinya.ads:admob-cmp is an umbrella artefact. It holds essentially no code of its own; it exists so that a consumer adds one dependency and gets both underlying modules, which it re-exports with Gradle api scope: admob-cmp-core and admob-cmp-compose.",
       "admob-cmp-core has no Compose dependency. Its commonMain source set holds the public API — AdManager, the per-format controllers, AdPlacement, AdConfig, AdEvent, AdError, consent and diagnostics — plus the internal shared state machines FullScreenSlotCore, BannerCore, NativeAdCoordinatorCore, NativeAdSessionCore and AdRetry. The package dev.avinya.ads.appopen holds AppOpenAdCoordinator, while dev.avinya.ads.nativead holds the bounded native-session contract, policies, options and media information.",
       "admob-cmp-compose holds everything that requires Compose Multiplatform: the dev.avinya.ads.ui composables BannerAdView and NativeAdView, the adLayout {} DSL with its validator and templates in dev.avinya.ads.nativead.layout, and the debug screen in dev.avinya.ads.debug.",
-      "androidMain supplies AndroidGoogleAdManager and Android native-session platform adapters backed by the GMA Next-Gen SDK on API level 26 and above, the AdMob.manager(context) singleton, and a ProcessLifecycleOwner foreground signal. iosMain supplies IosGoogleAdManager, iOS native-session adapters, banner and consent over Kotlin/Native cinterop bindings against GMA 13.x on iOS 15 and above, a UIKit native-ad renderer, and an NSNotificationCenter foreground signal.",
+      "androidMain supplies AndroidGoogleAdManager and Android native-session platform adapters backed by the GMA SDK on API level 26 and above, the AdMob.manager(context) singleton, and a ProcessLifecycleOwner foreground signal. iosMain supplies IosGoogleAdManager, iOS native-session adapters, banner and consent over Kotlin/Native cinterop bindings against GMA 13.x on iOS 15 and above, a UIKit native-ad renderer, and an NSNotificationCenter foreground signal.",
       "Platform classes implement low-level operations only. The native coordinator owns platform ads, global reservations, exact retirement and session generations; platform adapters retain delegates and perform SDK calls on Main. No platform call occurs while coordinator or governor locks are held."
     ]
   },
@@ -86,7 +86,7 @@
     "prose": [
       "AdRetryPolicy configures automatic retry attempts using maxAttempts, where maxAttempts includes the initial load attempt. By default, maxAttempts is set to 2 (one initial attempt plus one retry). Setting maxAttempts to 1 disables retry attempts.",
       "Backoff delay prior to retry n is calculated using min(initialDelay × backoffMultiplier^(n−1), maxDelay). Default settings (initialDelay of 2s, backoffMultiplier of 2.0, maxDelay of 30s) yield retry delays of 2s, 4s, 8s and 16s before capping at 30s.",
-      "Retry logic applies exclusively to transient network and system failures. On Android, retryable errors match GMA Next-Gen error codes NETWORK_ERROR, TIMEOUT and INTERNAL_ERROR. On iOS, retryable errors match numeric codes 2 (network), 5 (timeout) and 11 (internal).",
+      "Retry logic applies exclusively to transient network and system failures. On Android, retryable errors match mapped GMA errors NETWORK_ERROR and INTERNAL_ERROR. On iOS, retryable errors match numeric codes 2 (network), 5 (timeout) and 11 (internal).",
       "Non-retryable conditions include no-fill responses (Android NO_FILL, iOS code 1) and configuration errors (INVALID_REQUEST, APP_ID_MISSING, INVALID_AD_RESPONSE). Operational gates such as consent_required or sdk_not_ready represent prerequisite checks rather than load failures and do not enter retry backoff.",
       "The entire retry sequence executes within a top-level timeout managed by withTimeoutOrNull(placement.timeoutPolicy.loadTimeout) in the shared core. This outer timeout bounds total execution time across all retry attempts and backoff intervals."
     ]
@@ -94,14 +94,14 @@
   "platform-matrix": {
     "id": "platform-matrix",
     "title": "Platform support matrix: six formats on Android and iOS",
-    "desc": "Which ad formats and capabilities are supported on each platform, including the Android native-video-events gap in the upstream GMA Next-Gen SDK.",
+    "desc": "Which ad formats and capabilities are supported on each platform, including the Android native-video-events gap in the upstream GMA SDK.",
     "invariants": [11],
     "prose": [
-      "All six ad formats are supported on Android and iOS: banner (anchored adaptive, inline adaptive, fixed, fluid, and collapsible), interstitial, rewarded, rewarded interstitial, app-open, and native ads. Minimum platform versions are API level 26 for Android (GMA Next-Gen SDK) and iOS 15 for iOS (GMA 13.x SDK).",
+      "All six ad formats are supported on Android and iOS: banner (anchored adaptive, inline adaptive, fixed, fluid, and collapsible), interstitial, rewarded, rewarded interstitial, app-open, and native ads. Minimum platform versions are API level 26 for Android (GMA SDK) and iOS 15 for iOS (GMA 13.x SDK).",
       "User Messaging Platform (UMP) consent flows, privacy settings forms, mediation adapter support, and revenue tracking via AdEvent.Paid operate across both platforms.",
       "App Tracking Transparency (ATT) is an iOS-specific framework. On Android, adManager.tracking returns AdTrackingAuthorization.NotApplicable, and advertising identifier access relies on the AD_ID manifest permission. On iOS, ATT authorisation should be requested after UMP consent and prior to initialising the Google Mobile Ads SDK.",
-      "Native video lifecycle callbacks differ between platforms due to underlying SDK surfaces. iOS provides native video events (VideoStarted, VideoPlayed, VideoPaused, VideoEnded, and VideoMuted) via GADVideoControllerDelegate. Android GMA Next-Gen NativeAd does not expose corresponding video lifecycle callbacks, so cross-platform video handling should not rely on native video events on Android.",
-      "Request options immersiveMode, customClickGesture, publisherProvidedId, categoryExclusions, and skipUninitializedAdapters apply to Android and are ignored on iOS. Request parameters customTargeting and placementId map across both platforms."
+      "Native video lifecycle callbacks differ between platforms due to underlying SDK surfaces. iOS provides native video events (VideoStarted, VideoPlayed, VideoPaused, VideoEnded, and VideoMuted) via GADVideoControllerDelegate. This Android integration does not emit native video events.",
+      "Android supports immersiveMode and customClickGesture. Both platforms support publisherProvidedId, categoryExclusions, customTargeting and placementId. This build ignores skipUninitializedAdapters on both platforms."
     ]
   }
 }

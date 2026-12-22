@@ -27,7 +27,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  * java.lang.IllegalStateException: Already resumed, but proposed with update
  *   Failure(error=AdError(code=NO_FILL, message=No fill., ...))
  *     at dev.avinya.ads.AndroidBannerAdController$loadBanner$2$1$2.onAdFailedToLoad(AndroidBannerAdController.kt:148)
- *     at <GMA next-gen SDK bridge>.a(LoadAdError)
+ *     at <Google Mobile Ads callback>.a(LoadAdError)
  *     ...
  *     at java.util.concurrent.ThreadPoolExecutor.runWorker
  * ```

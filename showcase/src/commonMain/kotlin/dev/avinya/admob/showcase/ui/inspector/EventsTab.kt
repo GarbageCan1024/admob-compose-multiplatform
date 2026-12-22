@@ -39,7 +39,7 @@ import dev.avinya.admob.showcase.ui.theme.showcaseColors
  *
  * [isAndroid] triggers an explicit note about the missing native video
  * events. The note is load-bearing: without it, an empty video section
- * reads as a bug in *our* code, when it is actually a GMA Next-Gen SDK gap.
+ * can be confusing when comparing events across platforms.
  */
 @Composable
 fun EventsTab(
@@ -96,9 +96,7 @@ private fun AndroidVideoGapBanner() {
             )
             Text(
                 "VideoStarted / VideoPlayed / VideoPaused / VideoEnded / VideoMuted are " +
-                    "not delivered on Android — the GMA Next-Gen SDK exposes no equivalent " +
-                    "to iOS's GADVideoControllerDelegate. This is an upstream gap, not a " +
-                    "showcase omission.",
+                    "available on iOS only in this integration.",
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.inkMuted,
             )

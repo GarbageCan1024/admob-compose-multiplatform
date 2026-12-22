@@ -4,16 +4,9 @@ package dev.avinya.ads
  * How the SDK reacts when the app ID in [AdConfig] disagrees with the one declared in the
  * platform's own configuration (`AndroidManifest.xml` meta-data, `Info.plist`).
  *
- * The two declarations are consumed by different SDKs, which is why the default is graduated
- * rather than uniform:
- *
- * - On **iOS**, `Info.plist`'s `GADApplicationIdentifier` is what the native Google Mobile Ads
- *   SDK itself resolves at startup. If it is absent, ads cannot work at all.
- * - On **Android**, `AndroidManifest.xml`'s `com.google.android.gms.ads.APPLICATION_ID` is read
- *   by the User Messaging Platform SDK. GMA Next-Gen initializes from
- *   [AdConfig.androidAppId] directly and never reads it. A disagreement means consent and ads
- *   may resolve two different applications — a real misconfiguration, but not one that stops
- *   the SDK from serving.
+ * Google Mobile Ads resolves its identity from the platform declaration. On Android
+ * UMP also reads the same manifest value. Missing or invalid metadata can prevent
+ * startup before [AdManager.initialize] runs, regardless of this policy.
  */
 public enum class AppIdVerificationPolicy {
 
@@ -28,7 +21,7 @@ public enum class AppIdVerificationPolicy {
 
     /**
      * Default. Fail initialization only when the platform's own SDK cannot function with the
-     * declaration as found — today, a missing iOS `GADApplicationIdentifier`. Everything else
+     * declaration as found, such as a missing Android or iOS app ID. Everything else
      * logs a warning and continues.
      */
     FailWhenUnusable,

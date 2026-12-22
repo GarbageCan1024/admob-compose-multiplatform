@@ -24,17 +24,18 @@ import dev.avinya.ads.nativead.layout.AdSpacer
 import dev.avinya.ads.nativead.layout.AdStaticText
 import dev.avinya.ads.nativead.layout.AdTextStyle
 import dev.avinya.ads.nativead.layout.AdVisibilityPolicy
-import com.google.android.libraries.ads.mobile.sdk.common.AdChoicesView
-import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
+import com.google.android.gms.ads.nativead.AdChoicesView
+import com.google.android.gms.ads.nativead.MediaView
+import com.google.android.gms.ads.nativead.NativeAd
+import com.google.android.gms.ads.nativead.NativeAdView
 import kotlin.math.roundToInt
 
 internal class AndroidNativeAdLayoutRenderer(
     private val context: Context,
     private val nativeAd: NativeAd,
     private val resolvedComposeFonts: ResolvedComposeFonts = ResolvedComposeFonts.Empty,
-    private val existingRoot: NativeAdView? = null
+    private val existingRoot: NativeAdView? = null,
+    private val registerAd: (NativeAdView, NativeAd) -> Unit = NativeAdView::setNativeAd,
 ) {
     private val density: Float = context.resources.displayMetrics.density
     private var renderedMediaView: MediaView? = null
@@ -102,7 +103,8 @@ internal class AndroidNativeAdLayoutRenderer(
                 }
 
                 view.removeOnLayoutChangeListener(this)
-                nativeAdView.registerNativeAd(nativeAd, renderedMediaView)
+                renderedMediaView?.let { nativeAdView.mediaView = it }
+                registerAd(nativeAdView, nativeAd)
                 AdLogger.d(
                     "Android native renderer registered after containment. " +
                         "hasMediaView=${renderedMediaView != null}"
@@ -201,7 +203,7 @@ internal class AndroidNativeAdLayoutRenderer(
                 nativeAdView.iconView = this
             }
             is AdAssetNode.Media -> MediaView(context).apply {
-                imageScaleType = node.style.contentScale.toAndroidScaleType()
+                setImageScaleType(node.style.contentScale.toAndroidScaleType())
                 val backgroundArgb = resolveNativeAdDrawableBackgroundArgb(node.modifier, node.style.backgroundArgb)
                 setBackgroundColor(backgroundArgb.toAndroidColor())
                 applyViewStyle(this, node.modifier, backgroundArgb)
@@ -214,7 +216,7 @@ internal class AndroidNativeAdLayoutRenderer(
             // bare `FrameLayout`. Without the assignment the slot the layout reserved stays empty
             // and the SDK draws its overlay at the request's `adChoicesPlacement` corner instead,
             // over whatever content happens to be there. (iOS registers a `GADAdChoicesView`.)
-            // Assignment has to happen before `registerNativeAd`, which it does: the tree is built
+            // Assignment has to happen before `setNativeAd`, which it does: the tree is built
             // first and registration is deferred to the containment listener.
             is AdAssetNode.AdChoices -> AdChoicesView(context).apply {
                 contentDescription = "AdChoices"

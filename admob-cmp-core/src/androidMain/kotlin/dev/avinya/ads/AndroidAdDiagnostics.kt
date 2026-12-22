@@ -1,9 +1,8 @@
 package dev.avinya.ads
 
 import android.app.Activity
-import com.google.android.libraries.ads.mobile.sdk.MobileAds
-import com.google.android.libraries.ads.mobile.sdk.common.OnAdInspectorClosedListener
-import com.google.android.libraries.ads.mobile.sdk.initialization.AdapterStatus
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.initialization.AdapterStatus
 import dev.avinya.ads.internal.suspendSingleShot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,10 +27,10 @@ internal class AndroidAdDiagnostics(
         snapshot.value = DiagnosticsSnapshot(
             sdkVersion = runCatching { MobileAds.getVersion().toString() }.getOrNull(),
             adapterStatuses = runCatching {
-                MobileAds.getInitializationStatus().adapterStatusMap.map { (name, status) ->
+                MobileAds.getInitializationStatus()?.adapterStatusMap.orEmpty().map { (name, status) ->
                     AdapterInitializationStatus(
                         adapterName = name,
-                        initialized = status.initializationState == AdapterStatus.InitializationState.COMPLETE,
+                        initialized = status.initializationState == AdapterStatus.State.READY,
                         latencyMillis = status.latency.toLong(),
                         description = status.description
                     )
@@ -41,14 +40,9 @@ internal class AndroidAdDiagnostics(
     }
 
     override suspend fun openAdInspector(): Boolean = withContext(Dispatchers.Main.immediate) {
+        val activity = activityProvider() ?: return@withContext false
         suspendSingleShot { continuation ->
-            MobileAds.openAdInspector(
-                object : OnAdInspectorClosedListener {
-                    override fun onAdInspectorClosed(error: com.google.android.libraries.ads.mobile.sdk.common.AdInspectorError?) {
-                        continuation.resume(error == null)
-                    }
-                }
-            )
+            MobileAds.openAdInspector(activity) { error -> continuation.resume(error == null) }
         }
     }
 

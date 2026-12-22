@@ -1,6 +1,7 @@
 package dev.avinya.ads
 
 import android.app.Activity
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import dev.avinya.ads.internal.AudioRestoreHandle
@@ -9,23 +10,22 @@ import dev.avinya.ads.internal.FullScreenPresentationArbiter
 import dev.avinya.ads.internal.FullScreenPresentationHandle
 import dev.avinya.ads.internal.FullScreenSlotCore
 import dev.avinya.ads.internal.RewardDelivery
-import dev.avinya.ads.internal.SingleShotContinuation
 import dev.avinya.ads.internal.suspendSingleShot
-import com.google.android.libraries.ads.mobile.sdk.MobileAds
-import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAd
-import com.google.android.libraries.ads.mobile.sdk.appopen.AppOpenAdEventCallback
-import com.google.android.libraries.ads.mobile.sdk.common.Ad
-import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
-import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
-import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
-import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd
-import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
-import com.google.android.libraries.ads.mobile.sdk.rewarded.OnUserEarnedRewardListener
-import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardItem
-import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAd
-import com.google.android.libraries.ads.mobile.sdk.rewarded.RewardedAdEventCallback
-import com.google.android.libraries.ads.mobile.sdk.rewardedinterstitial.RewardedInterstitialAd
-import com.google.android.libraries.ads.mobile.sdk.rewardedinterstitial.RewardedInterstitialAdEventCallback
+import com.google.android.gms.ads.AdError as GmaAdError
+import com.google.android.gms.ads.FullScreenContentCallback
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.OnPaidEventListener
+import com.google.android.gms.ads.OnUserEarnedRewardListener
+import com.google.android.gms.ads.appopen.AppOpenAd
+import com.google.android.gms.ads.appopen.AppOpenAd.AppOpenAdLoadCallback
+import com.google.android.gms.ads.interstitial.InterstitialAd
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.google.android.gms.ads.rewarded.RewardedAd
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
+import com.google.android.gms.ads.rewarded.ServerSideVerificationOptions
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAd
+import com.google.android.gms.ads.rewardedinterstitial.RewardedInterstitialAdLoadCallback
 import kotlin.time.Duration
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.Dispatchers
@@ -35,12 +35,12 @@ import kotlinx.coroutines.withContext
 /**
  * The global audio state the manager actually applied to GMA at initialization.
  *
- * Android GMA exposes only `setUserMutedApp` / `setUserControlledAppVolume` — there are **no
- * getters** (verified against ads-mobile-sdk 1.3.1). So unlike iOS, this platform cannot read the
+ * Android GMA exposes only `setAppMuted` / `setAppVolume` — there are **no
+ * getters** (verified against play-services-ads 25.6.0). So unlike iOS, this platform cannot read the
  * pre-override state and must reassert the manager's effective configuration instead. `null`
  * means the host never configured that property, in which case GMA's own defaults apply.
  *
- * Consequence worth knowing: a host that calls `MobileAds.setUserMutedApp` directly, outside this
+ * Consequence worth knowing: a host that calls `MobileAds.setAppMuted` directly, outside this
  * SDK, will have that value overwritten the first time a full-screen ad with an audio override is
  * dismissed. Configure audio through [AdConfig.globalRequestConfiguration] instead.
  */
@@ -60,8 +60,8 @@ internal class AndroidFullScreenAudioController(
 ) : FullScreenAudioController {
     override suspend fun applyOverrides(options: FullScreenAdOptions): AudioRestoreHandle? {
         if (options.audioMuted == null && options.audioVolume == null) return null
-        options.audioMuted?.let { MobileAds.setUserMutedApp(it) }
-        options.audioVolume?.let { MobileAds.setUserControlledAppVolume(it.coerceIn(0f, 1f)) }
+        options.audioMuted?.let { MobileAds.setAppMuted(it) }
+        options.audioVolume?.let { MobileAds.setAppVolume(it.coerceIn(0f, 1f)) }
         return AudioRestoreHandle {
             audioRestoreOnMain {
                 // Read INSIDE the hop: the manager's applied identity is a non-volatile field
@@ -72,9 +72,9 @@ internal class AndroidFullScreenAudioController(
                 // previous code permanently discarded a host's non-default global audio settings
                 // after the first ad. Only properties this presentation overrode are reverted.
                 val applied = appliedGlobalConfig()
-                options.audioMuted?.let { MobileAds.setUserMutedApp(applied.effectiveAudioMuted()) }
+                options.audioMuted?.let { MobileAds.setAppMuted(applied.effectiveAudioMuted()) }
                 options.audioVolume?.let {
-                    MobileAds.setUserControlledAppVolume(applied.effectiveAudioVolume())
+                    MobileAds.setAppVolume(applied.effectiveAudioVolume())
                 }
             }
         }
@@ -84,7 +84,7 @@ internal class AndroidFullScreenAudioController(
 private val fullScreenAudioHandler = Handler(Looper.getMainLooper())
 
 /**
- * Immediate when already on Main, mirroring [destroyOnMain].
+ * Immediate when already on Main.
  *
  * Immediacy matters here beyond convention: a plain `post` could be overtaken by the *next*
  * `show()`, whose override is applied on `Dispatchers.Main.immediate`, leaving the restore to land
@@ -100,6 +100,7 @@ private fun audioRestoreOnMain(block: () -> Unit) {
 
 internal class AndroidInterstitialSlot(
     placement: AdPlacement,
+    private val appContext: Context,
     private val activityProvider: () -> Activity?,
     globalEvents: MutableSharedFlow<AdEvent>,
     adRequestBlockedError: () -> AdError?,
@@ -118,14 +119,19 @@ internal class AndroidInterstitialSlot(
     override suspend fun loadAd(requestOptions: AdRequestOptions): AdAttemptResult<InterstitialAd> =
         withContext(Dispatchers.Main.immediate) {
             suspendSingleShot { continuation ->
-                InterstitialAd.load(requestOptions.toAndroidAdRequest(placement.androidAdUnitId), object : AdLoadCallback<InterstitialAd> {
-                    override fun onAdLoaded(ad: InterstitialAd) {
-                        continuation.resumeLoadedAd(ad)
+                InterstitialAd.load(
+                    appContext,
+                    placement.androidAdUnitId,
+                    requestOptions.toAndroidAdRequest(),
+                    object : InterstitialAdLoadCallback() {
+                        override fun onAdLoaded(ad: InterstitialAd) {
+                            continuation.resume(AdAttemptResult.Success(ad))
+                        }
+                        override fun onAdFailedToLoad(adError: LoadAdError) {
+                            continuation.resume(AdAttemptResult.Failure(adError.toAdError()))
+                        }
                     }
-                    override fun onAdFailedToLoad(adError: LoadAdError) {
-                        continuation.resume(AdAttemptResult.Failure(adError.toAdError()))
-                    }
-                })
+                )
             }
         }
 
@@ -137,19 +143,10 @@ internal class AndroidInterstitialSlot(
     ): AdShowResult {
         val activity = withContext(Dispatchers.Main.immediate) { activityProvider() }
             ?: return AdShowResult.Failed(AdError.message("No current Android Activity."))
-        return presentSimpleFullScreenAd(
-            loaded,
-            presentation,
-            beforeHandOff = { loaded.setImmersiveMode(options.immersiveMode) }
-        ) { callback ->
-            loaded.adEventCallback = object : InterstitialAdEventCallback {
-                override fun onAdShowedFullScreenContent() = callback.onShowed()
-                override fun onAdImpression() = callback.onImpression()
-                override fun onAdClicked() = callback.onClicked()
-                override fun onAdPaid(value: com.google.android.libraries.ads.mobile.sdk.common.AdValue) = callback.onPaid(value)
-                override fun onAdDismissedFullScreenContent() = callback.onDismissed()
-                override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError) = callback.onFailedToShow(error)
-            }
+        return presentWithCallbacks(presentation, { loaded.responseInfo.toCommon() }) { callback, paid ->
+            loaded.setImmersiveMode(options.immersiveMode)
+            loaded.fullScreenContentCallback = callback
+            loaded.setOnPaidEventListener(paid)
             loaded.show(activity)
         }
     }
@@ -158,9 +155,9 @@ internal class AndroidInterstitialSlot(
         (requestOptions.placementId ?: placement.requestOptions.placementId)?.let { ad.placementId = it }
     }
 
-    override fun destroyAd(ad: InterstitialAd) = ad.destroyOnMain()
+    override fun destroyAd(ad: InterstitialAd) = Unit
 
-    override fun getResponseInfo(ad: InterstitialAd): AdResponseInfo? = ad.getResponseInfo().toCommon()
+    override fun getResponseInfo(ad: InterstitialAd): AdResponseInfo? = ad.responseInfo.toCommon()
 
     override fun canPresent(): AdError? = if (activityProvider() != null) null else AdError.message("No current Android Activity.")
 
@@ -171,6 +168,7 @@ internal class AndroidInterstitialSlot(
 
 internal class AndroidRewardedSlot(
     placement: AdPlacement,
+    private val appContext: Context,
     private val activityProvider: () -> Activity?,
     globalEvents: MutableSharedFlow<AdEvent>,
     adRequestBlockedError: () -> AdError?,
@@ -196,14 +194,19 @@ internal class AndroidRewardedSlot(
     override suspend fun loadAd(requestOptions: AdRequestOptions): AdAttemptResult<RewardedAd> =
         withContext(Dispatchers.Main.immediate) {
             suspendSingleShot { continuation ->
-                RewardedAd.load(requestOptions.toAndroidAdRequest(placement.androidAdUnitId), object : AdLoadCallback<RewardedAd> {
-                    override fun onAdLoaded(ad: RewardedAd) {
-                        continuation.resumeLoadedAd(ad)
+                RewardedAd.load(
+                    appContext,
+                    placement.androidAdUnitId,
+                    requestOptions.toAndroidAdRequest(),
+                    object : RewardedAdLoadCallback() {
+                        override fun onAdLoaded(ad: RewardedAd) {
+                            continuation.resume(AdAttemptResult.Success(ad))
+                        }
+                        override fun onAdFailedToLoad(adError: LoadAdError) {
+                            continuation.resume(AdAttemptResult.Failure(adError.toAdError()))
+                        }
                     }
-                    override fun onAdFailedToLoad(adError: LoadAdError) {
-                        continuation.resume(AdAttemptResult.Failure(adError.toAdError()))
-                    }
-                })
+                )
             }
         }
 
@@ -214,7 +217,18 @@ internal class AndroidRewardedSlot(
         rewardDelivery: RewardDelivery?
     ): AdShowResult {
         val activity = activityProvider() ?: return AdShowResult.Failed(AdError.message("No current Android Activity."))
-        return showRewarded(loaded, options, presentation, rewardDelivery) { ad, listener -> ad.show(activity, listener) }
+        return presentWithCallbacks(presentation, { loaded.responseInfo.toCommon() }) { callback, paid ->
+            loaded.setImmersiveMode(options.immersiveMode)
+            loaded.fullScreenContentCallback = callback
+            loaded.setOnPaidEventListener(paid)
+            options.serverSideVerification?.let {
+                val builder = ServerSideVerificationOptions.Builder()
+                it.userId?.let(builder::setUserId)
+                it.customData?.let(builder::setCustomData)
+                loaded.setServerSideVerificationOptions(builder.build())
+            }
+            loaded.show(activity, rewardListener(rewardDelivery))
+        }
     }
 
 
@@ -222,9 +236,9 @@ internal class AndroidRewardedSlot(
         (requestOptions.placementId ?: placement.requestOptions.placementId)?.let { ad.placementId = it }
     }
 
-    override fun destroyAd(ad: RewardedAd) = ad.destroyOnMain()
+    override fun destroyAd(ad: RewardedAd) = Unit
 
-    override fun getResponseInfo(ad: RewardedAd): AdResponseInfo? = ad.getResponseInfo().toCommon()
+    override fun getResponseInfo(ad: RewardedAd): AdResponseInfo? = ad.responseInfo.toCommon()
 
     override fun canPresent(): AdError? = if (activityProvider() != null) null else AdError.message("No current Android Activity.")
 
@@ -235,6 +249,7 @@ internal class AndroidRewardedSlot(
 
 internal class AndroidRewardedInterstitialSlot(
     placement: AdPlacement,
+    private val appContext: Context,
     private val activityProvider: () -> Activity?,
     globalEvents: MutableSharedFlow<AdEvent>,
     adRequestBlockedError: () -> AdError?,
@@ -260,14 +275,19 @@ internal class AndroidRewardedInterstitialSlot(
     override suspend fun loadAd(requestOptions: AdRequestOptions): AdAttemptResult<RewardedInterstitialAd> =
         withContext(Dispatchers.Main.immediate) {
             suspendSingleShot { continuation ->
-                RewardedInterstitialAd.load(requestOptions.toAndroidAdRequest(placement.androidAdUnitId), object : AdLoadCallback<RewardedInterstitialAd> {
-                    override fun onAdLoaded(ad: RewardedInterstitialAd) {
-                        continuation.resumeLoadedAd(ad)
+                RewardedInterstitialAd.load(
+                    appContext,
+                    placement.androidAdUnitId,
+                    requestOptions.toAndroidAdRequest(),
+                    object : RewardedInterstitialAdLoadCallback() {
+                        override fun onAdLoaded(ad: RewardedInterstitialAd) {
+                            continuation.resume(AdAttemptResult.Success(ad))
+                        }
+                        override fun onAdFailedToLoad(adError: LoadAdError) {
+                            continuation.resume(AdAttemptResult.Failure(adError.toAdError()))
+                        }
                     }
-                    override fun onAdFailedToLoad(adError: LoadAdError) {
-                        continuation.resume(AdAttemptResult.Failure(adError.toAdError()))
-                    }
-                })
+                )
             }
         }
 
@@ -278,7 +298,18 @@ internal class AndroidRewardedInterstitialSlot(
         rewardDelivery: RewardDelivery?
     ): AdShowResult {
         val activity = activityProvider() ?: return AdShowResult.Failed(AdError.message("No current Android Activity."))
-        return showRewarded(loaded, options, presentation, rewardDelivery) { ad, listener -> ad.show(activity, listener) }
+        return presentWithCallbacks(presentation, { loaded.responseInfo.toCommon() }) { callback, paid ->
+            loaded.setImmersiveMode(options.immersiveMode)
+            loaded.fullScreenContentCallback = callback
+            loaded.setOnPaidEventListener(paid)
+            options.serverSideVerification?.let {
+                val builder = ServerSideVerificationOptions.Builder()
+                it.userId?.let(builder::setUserId)
+                it.customData?.let(builder::setCustomData)
+                loaded.setServerSideVerificationOptions(builder.build())
+            }
+            loaded.show(activity, rewardListener(rewardDelivery))
+        }
     }
 
 
@@ -286,9 +317,9 @@ internal class AndroidRewardedInterstitialSlot(
         (requestOptions.placementId ?: placement.requestOptions.placementId)?.let { ad.placementId = it }
     }
 
-    override fun destroyAd(ad: RewardedInterstitialAd) = ad.destroyOnMain()
+    override fun destroyAd(ad: RewardedInterstitialAd) = Unit
 
-    override fun getResponseInfo(ad: RewardedInterstitialAd): AdResponseInfo? = ad.getResponseInfo().toCommon()
+    override fun getResponseInfo(ad: RewardedInterstitialAd): AdResponseInfo? = ad.responseInfo.toCommon()
 
     override fun canPresent(): AdError? = if (activityProvider() != null) null else AdError.message("No current Android Activity.")
 
@@ -300,6 +331,7 @@ internal class AndroidRewardedInterstitialSlot(
 @OptIn(ExperimentalTime::class)
 internal class AndroidAppOpenSlot(
     placement: AdPlacement,
+    private val appContext: Context,
     private val activityProvider: () -> Activity?,
     globalEvents: MutableSharedFlow<AdEvent>,
     adRequestBlockedError: () -> AdError?,
@@ -320,14 +352,19 @@ internal class AndroidAppOpenSlot(
     override suspend fun loadAd(requestOptions: AdRequestOptions): AdAttemptResult<AppOpenAd> =
         withContext(Dispatchers.Main.immediate) {
             suspendSingleShot { continuation ->
-                AppOpenAd.load(requestOptions.toAndroidAdRequest(placement.androidAdUnitId), object : AdLoadCallback<AppOpenAd> {
-                    override fun onAdLoaded(ad: AppOpenAd) {
-                        continuation.resumeLoadedAd(ad)
+                AppOpenAd.load(
+                    appContext,
+                    placement.androidAdUnitId,
+                    requestOptions.toAndroidAdRequest(),
+                    object : AppOpenAdLoadCallback() {
+                        override fun onAdLoaded(ad: AppOpenAd) {
+                            continuation.resume(AdAttemptResult.Success(ad))
+                        }
+                        override fun onAdFailedToLoad(adError: LoadAdError) {
+                            continuation.resume(AdAttemptResult.Failure(adError.toAdError()))
+                        }
                     }
-                    override fun onAdFailedToLoad(adError: LoadAdError) {
-                        continuation.resume(AdAttemptResult.Failure(adError.toAdError()))
-                    }
-                })
+                )
             }
         }
 
@@ -339,15 +376,10 @@ internal class AndroidAppOpenSlot(
     ): AdShowResult {
         val activity = withContext(Dispatchers.Main.immediate) { activityProvider() }
             ?: return AdShowResult.Failed(AdError.message("No current Android Activity."))
-        return presentSimpleFullScreenAd(loaded, presentation) { callback ->
-            loaded.adEventCallback = object : AppOpenAdEventCallback {
-                override fun onAdShowedFullScreenContent() = callback.onShowed()
-                override fun onAdImpression() = callback.onImpression()
-                override fun onAdClicked() = callback.onClicked()
-                override fun onAdPaid(value: com.google.android.libraries.ads.mobile.sdk.common.AdValue) = callback.onPaid(value)
-                override fun onAdDismissedFullScreenContent() = callback.onDismissed()
-                override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError) = callback.onFailedToShow(error)
-            }
+        return presentWithCallbacks(presentation, { loaded.responseInfo.toCommon() }) { callback, paid ->
+            loaded.setImmersiveMode(options.immersiveMode)
+            loaded.fullScreenContentCallback = callback
+            loaded.setOnPaidEventListener(paid)
             loaded.show(activity)
         }
     }
@@ -356,9 +388,9 @@ internal class AndroidAppOpenSlot(
         (requestOptions.placementId ?: placement.requestOptions.placementId)?.let { ad.placementId = it }
     }
 
-    override fun destroyAd(ad: AppOpenAd) = ad.destroyOnMain()
+    override fun destroyAd(ad: AppOpenAd) = Unit
 
-    override fun getResponseInfo(ad: AppOpenAd): AdResponseInfo? = ad.getResponseInfo().toCommon()
+    override fun getResponseInfo(ad: AppOpenAd): AdResponseInfo? = ad.responseInfo.toCommon()
 
     override fun canPresent(): AdError? = if (activityProvider() != null) null else AdError.message("No current Android Activity.")
 
@@ -367,159 +399,44 @@ internal class AndroidAppOpenSlot(
         activityProvider()?.isForegroundForFullScreenAd() ?: true
 }
 
-/**
- * Callback bodies shared by every non-rewarded full-screen format (Interstitial, AppOpen).
- * `InterstitialAdEventCallback`/`AppOpenAdEventCallback` are separate SAM interfaces with no
- * common supertype, so each slot still builds its own — by forwarding every method to the
- * matching lambda here — the same way [showRewarded] below already forwards
- * `RewardedInterstitialAdEventCallback` to a `RewardedAdEventCallback`-shaped object.
- */
-private class SimpleFullScreenCallback(
-    val onShowed: () -> Unit,
-    val onImpression: () -> Unit,
-    val onClicked: () -> Unit,
-    val onPaid: (com.google.android.libraries.ads.mobile.sdk.common.AdValue) -> Unit,
-    val onDismissed: () -> Unit,
-    val onFailedToShow: (FullScreenContentError) -> Unit,
-)
-
-/**
- * Shared continuation ceremony for presenting a loaded non-rewarded full-screen ad. Every
- * `presentAd` override for Interstitial/AppOpen is this function plus exactly the platform call
- * that's genuinely different per format: build the SAM callback (forwarding to
- * [SimpleFullScreenCallback]) and call `loaded.show(activity)`.
- *
- * The hand-off invariant lives here now, in one place: [installCallbackAndShow] — which sets the
- * SDK callback and calls `show` — runs only AFTER
- * [FullScreenPresentationHandle.tryHandOffToCallbacks] succeeds. If it returns false
- * (cancellation raced in first), the SDK show must never happen.
- */
-private suspend fun <T : Ad> FullScreenSlotCore<T>.presentSimpleFullScreenAd(
-    loaded: T,
-    presentation: FullScreenPresentationHandle,
-    beforeHandOff: () -> Unit = {},
-    installCallbackAndShow: (SimpleFullScreenCallback) -> Unit,
-): AdShowResult = withContext(Dispatchers.Main.immediate) {
-    suspendSingleShot<AdShowResult> { continuation ->
-        continuation.invokeOnCancellation { presentation.closeIfCoreOwned() }
-        if (!continuation.isActive) return@suspendSingleShot
-        beforeHandOff()
-        val callback = SimpleFullScreenCallback(
-            onShowed = { emit(AdEvent.OpenedFullScreen(placement.id)) },
-            onImpression = { emit(AdEvent.Impression(placement.id)) },
-            onClicked = { emit(AdEvent.Clicked(placement.id)) },
-            onPaid = { value ->
-                emit(AdEvent.Paid(placement.id, PaidEvent(placement.id, value.toCommon(), loaded.getResponseInfo().toCommon())))
-            },
-            onDismissed = {
-                if (presentation.close(wasShown = true)) {
-                    emit(AdEvent.ClosedFullScreen(placement.id))
-                    continuation.resume(AdShowResult.Shown)
-                }
-            },
-            onFailedToShow = { error ->
-                val adError = error.toAdError()
-                if (presentation.close(wasShown = false)) {
-                    emit(AdEvent.ShowFailed(placement.id, adError))
-                    continuation.resume(AdShowResult.Failed(adError))
-                }
-            }
-        )
-        // Hand off before installing the callback: if cancellation already closed the handle
-        // (raced in via invokeOnCancellation between the isActive check above and here), there
-        // will be no terminal SDK callback to release this ad — installing regardless would show
-        // an ad nobody is tracking anymore.
-        if (presentation.tryHandOffToCallbacks()) installCallbackAndShow(callback)
-    }
+// GMA full-screen ads have no destroy method. The slot releases its reference after use.
+// Keep late rewards and paid events deliverable to the original presentation.
+private fun rewardListener(delivery: RewardDelivery?) = OnUserEarnedRewardListener { item ->
+    delivery?.deliver(AdReward(item.amount.toLong() * 1_000_000L, item.type))
 }
 
-private suspend fun <T : Ad> FullScreenSlotCore<T>.showRewarded(
-    loaded: T,
-    options: FullScreenAdOptions,
+private suspend fun <T : Any> FullScreenSlotCore<T>.presentWithCallbacks(
     presentation: FullScreenPresentationHandle,
-    rewardDelivery: RewardDelivery?,
-    show: (T, OnUserEarnedRewardListener) -> Unit
+    responseInfo: () -> AdResponseInfo?,
+    show: (FullScreenContentCallback, OnPaidEventListener) -> Unit,
 ): AdShowResult = withContext(Dispatchers.Main.immediate) {
     suspendSingleShot<AdShowResult> { continuation ->
         continuation.invokeOnCancellation { presentation.closeIfCoreOwned() }
         if (!continuation.isActive) return@suspendSingleShot
-        val callback = object : RewardedAdEventCallback {
+        val info = responseInfo()
+        val paid = OnPaidEventListener { value ->
+            emit(AdEvent.Paid(placement.id, PaidEvent(placement.id, value.toCommon(), info)))
+        }
+        val callback = object : FullScreenContentCallback() {
             override fun onAdShowedFullScreenContent() = emit(AdEvent.OpenedFullScreen(placement.id))
             override fun onAdImpression() = emit(AdEvent.Impression(placement.id))
             override fun onAdClicked() = emit(AdEvent.Clicked(placement.id))
-            override fun onAdPaid(value: com.google.android.libraries.ads.mobile.sdk.common.AdValue) {
-                emit(AdEvent.Paid(placement.id, PaidEvent(placement.id, value.toCommon(), (loaded as? Ad)?.getResponseInfo().toCommon())))
-            }
+
             override fun onAdDismissedFullScreenContent() {
                 if (presentation.close(wasShown = true)) {
                     emit(AdEvent.ClosedFullScreen(placement.id))
                     continuation.resume(AdShowResult.Shown)
                 }
             }
-            override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError) {
-                val adError = error.toAdError()
+
+            override fun onAdFailedToShowFullScreenContent(error: GmaAdError) {
                 if (presentation.close(wasShown = false)) {
-                    emit(AdEvent.ShowFailed(placement.id, adError))
-                    continuation.resume(AdShowResult.Failed(adError))
+                    val failure = error.toAdError()
+                    emit(AdEvent.ShowFailed(placement.id, failure))
+                    continuation.resume(AdShowResult.Failed(failure))
                 }
             }
         }
-        when (loaded) {
-            is RewardedAd -> {
-                loaded.setImmersiveMode(options.immersiveMode)
-                options.serverSideVerification?.let {
-                    loaded.setServerSideVerificationOptions(
-                        com.google.android.libraries.ads.mobile.sdk.rewarded.ServerSideVerificationOptions(it.userId.orEmpty(), it.customData.orEmpty())
-                    )
-                }
-                loaded.adEventCallback = callback
-            }
-            is RewardedInterstitialAd -> {
-                loaded.setImmersiveMode(options.immersiveMode)
-                options.serverSideVerification?.let {
-                    loaded.setServerSideVerificationOptions(
-                        com.google.android.libraries.ads.mobile.sdk.rewarded.ServerSideVerificationOptions(it.userId.orEmpty(), it.customData.orEmpty())
-                    )
-                }
-                loaded.adEventCallback = object : RewardedInterstitialAdEventCallback {
-                    override fun onAdShowedFullScreenContent() = callback.onAdShowedFullScreenContent()
-                    override fun onAdImpression() = callback.onAdImpression()
-                    override fun onAdClicked() = callback.onAdClicked()
-                    override fun onAdPaid(value: com.google.android.libraries.ads.mobile.sdk.common.AdValue) = callback.onAdPaid(value)
-                    override fun onAdDismissedFullScreenContent() = callback.onAdDismissedFullScreenContent()
-                    override fun onAdFailedToShowFullScreenContent(error: FullScreenContentError) = callback.onAdFailedToShowFullScreenContent(error)
-                }
-            }
-        }
-        if (presentation.tryHandOffToCallbacks()) {
-            show(loaded, object : OnUserEarnedRewardListener {
-                override fun onUserEarnedReward(rewardItem: RewardItem) {
-                    // GMA's Android RewardItem.amount is a plain Int (no fractional rewards on
-                    // this platform), so the micros conversion is exact.
-                    val reward = AdReward(rewardItem.amount.toLong() * 1_000_000L, rewardItem.type)
-                    rewardDelivery?.deliver(reward)
-                }
-            })
-        }
+        if (presentation.tryHandOffToCallbacks()) show(callback, paid)
     }
-}
-
-private val fullScreenAdDestroyHandler = Handler(Looper.getMainLooper())
-
-private fun Ad.destroyOnMain() {
-    if (Looper.myLooper() == Looper.getMainLooper()) {
-        destroy()
-    } else {
-        fullScreenAdDestroyHandler.post { destroy() }
-    }
-}
-
-private fun <T : Ad> SingleShotContinuation<AdAttemptResult<T>>.resumeLoadedAd(ad: T) {
-    // Cleanup is stated ONCE. onUndelivered runs for every way this ad can fail to reach the
-    // waiter — losing a concurrent terminal-callback race, an already-cancelled waiter, or a
-    // cancellation landing while the value is in flight — so there is no second `if (!delivered)`
-    // branch to keep in step with it. That was the one sharp edge of the tryResume-based helper
-    // this replaced: its onCancellation did NOT run for a losing caller, so every call site had
-    // to remember to free the ad itself.
-    resume(AdAttemptResult.Success(ad)) { ad.destroyOnMain() }
 }

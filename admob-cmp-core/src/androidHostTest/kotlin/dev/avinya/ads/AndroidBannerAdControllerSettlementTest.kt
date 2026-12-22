@@ -1,10 +1,11 @@
 package dev.avinya.ads
 
-import com.google.android.libraries.ads.mobile.sdk.banner.AdView
-import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
-import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest
-import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
-import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,9 +27,8 @@ import kotlin.test.assertTrue
  *
  * Two rules are pinned here, both of which the pre-fix code broke:
  *
- *  - **Thread contract.** `AdView.unregisterBannerAd()` and `AdView.destroy()` are `@MainThread`
- *    in the Next-Gen reference, and Next-Gen delivers ad callbacks on a background pool. So no
- *    view call may happen on the callback thread itself. The test drives `runOnMain` by hand:
+ *  - **Thread contract.** `AdView.getResponseInfo()` and `AdView.destroy()` are `@MainThread`
+ *    operations. Even an off-main callback must defer view access. The test drives `runOnMain` by hand:
  *    nothing may touch the view until the queue is drained. The real Android stubs in a JVM test
  *    make `Looper.myLooper() == Looper.getMainLooper()` trivially true, which is exactly why the
  *    hop is injected rather than asserted through `Looper`.
@@ -57,7 +57,7 @@ class AndroidBannerAdControllerSettlementTest {
         val load = async { controller(views, main).load(BannerGeometry(320), AdSizePolicy.Fixed(320, 50), AdRequestOptions()) }
         runCurrent()
 
-        views.callback().onAdLoaded(views.bannerAd)
+        views.callback().onAdLoaded()
 
         assertEquals(
             emptyList(),
@@ -69,7 +69,7 @@ class AndroidBannerAdControllerSettlementTest {
         main.drain()
         runCurrent()
 
-        assertEquals(listOf("unregisterBannerAd"), views.viewCalls)
+        assertEquals(listOf("responseInfo"), views.viewCalls)
         assertIs<AdLoadState.Loaded>(load.await())
     }
 
@@ -81,14 +81,14 @@ class AndroidBannerAdControllerSettlementTest {
         runCurrent()
 
         val callback = views.callback()
-        callback.onAdLoaded(views.bannerAd)
+        callback.onAdLoaded()
         main.drain()
         runCurrent()
         assertIs<AdLoadState.Loaded>(load.await())
 
         // The second terminal callback for the same request. The AdView is the live banner
         // BannerCore owns by now.
-        callback.onAdLoaded(views.bannerAd)
+        callback.onAdLoaded()
         main.drain()
         runCurrent()
 
@@ -107,7 +107,7 @@ class AndroidBannerAdControllerSettlementTest {
         runCurrent()
 
         val callback = views.callback()
-        callback.onAdLoaded(views.bannerAd)
+        callback.onAdLoaded()
         main.drain()
         runCurrent()
         assertIs<AdLoadState.Loaded>(load.await())
@@ -140,15 +140,7 @@ class AndroidBannerAdControllerSettlementTest {
         assertEquals(1, views.destroyCalls, "the settling failure owns the view; a second callback must not re-destroy it")
     }
 
-    /**
-     * `LoadAdError.code` is an enum, and `toAdError` maps it by NAME — see the mapping contract
-     * note in admob-cmp/CLAUDE.md. A mock returning null there would NPE in the mapper rather
-     * than exercise ownership, so stub a real, non-retryable code.
-     */
-    private fun loadAdError(): LoadAdError = Mockito.mock(LoadAdError::class.java).also {
-        Mockito.`when`(it.code).thenReturn(LoadAdError.ErrorCode.NO_FILL)
-        Mockito.`when`(it.message).thenReturn("no fill")
-    }
+    private fun loadAdError() = LoadAdError(AdRequest.ERROR_CODE_NO_FILL, "no fill", MobileAds.ERROR_DOMAIN, null, null)
 
     private fun controller(views: RecordingAdViewFacade, main: ManualMainQueue) =
         AndroidBannerAdController(
@@ -180,23 +172,22 @@ class AndroidBannerAdControllerSettlementTest {
 
     private class RecordingAdViewFacade : AndroidBannerAdViewFacade {
         val adView: AdView = Mockito.mock(AdView::class.java)
-        val bannerAd: BannerAd = Mockito.mock(BannerAd::class.java)
         val viewCalls = mutableListOf<String>()
         var destroyCalls = 0
             private set
-        private val callbacks = mutableListOf<AdLoadCallback<BannerAd>>()
+        private val callbacks = mutableListOf<AdListener>()
 
-        fun callback(): AdLoadCallback<BannerAd> = callbacks.single()
+        fun callback(): AdListener = callbacks.single()
 
         override fun create(activity: android.app.Activity): AdView = adView
 
-        override fun loadAd(adView: AdView, request: BannerAdRequest, callback: AdLoadCallback<BannerAd>) {
-            callbacks += callback
+        override fun loadAd(adView: AdView, unitId: String, size: AdSize, options: AdRequestOptions, listener: AdListener) {
+            callbacks += listener
         }
 
-        override fun unregisterBannerAd(adView: AdView): BannerAd? {
-            viewCalls += "unregisterBannerAd"
-            return bannerAd
+        override fun responseInfo(adView: AdView): AdResponseInfo? {
+            viewCalls += "responseInfo"
+            return null
         }
 
         override fun destroy(adView: AdView) {

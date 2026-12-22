@@ -207,7 +207,9 @@ describe('Source-of-truth factual contracts', () => {
 
     expect(toml).toMatch(/^kotlin\s*=\s*"2\.4\.20"(?:\s*#.*)?$/m);
     expect(toml).toMatch(/^composeMultiplatform\s*=\s*"1\.12\.0"(?:\s*#.*)?$/m);
-    expect(toml).toMatch(/^gmaNextGen\s*=\s*"1\.4\.0"(?:\s*#.*)?$/m);
+    expect(toml).toMatch(/^gmaAndroid\s*=\s*"25\.6\.0"(?:\s*#.*)?$/m);
+    expect(toml).toContain('module = "com.google.android.gms:play-services-ads", version.ref = "gmaAndroid"');
+    expect(toml).not.toContain('ads-mobile-sdk');
     expect(toml).toMatch(/^gmaUmp\s*=\s*"4\.0\.0"(?:\s*#.*)?$/m);
     expect(toml).toMatch(/^gmaIos\s*=\s*"13\.9\.0"(?:\s*#.*)?$/m);
     expect(toml).toMatch(/^gmaUmpIos\s*=\s*"3\.1\.0"(?:\s*#.*)?$/m);
@@ -422,7 +424,7 @@ describe('Store Data Disclosure Guidance Contracts', () => {
     expect(content).toMatch(/diagnostic/i);
     expect(content).toMatch(/app set id/i);
     expect(content).toMatch(/fraud prevention/i);
-    expect(content).toContain('https://developers.google.com/admob/android/next-gen/privacy/play-data-disclosure');
+    expect(content).toContain('https://developers.google.com/admob/android/privacy/play-data-disclosure');
   });
 
   it('app-store-data-disclosure.mdx exists, is in sidebar, links to primary guidance, and contains publisher qualification', () => {

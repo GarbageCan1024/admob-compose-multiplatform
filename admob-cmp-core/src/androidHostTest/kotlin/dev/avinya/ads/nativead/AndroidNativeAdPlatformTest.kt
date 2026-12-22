@@ -2,13 +2,15 @@ package dev.avinya.ads.nativead
 
 import android.content.ComponentCallbacks2
 import android.content.Context
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.nativead.NativeAd
 import dev.avinya.ads.AdAttemptResult
 import dev.avinya.ads.AdFormat
 import dev.avinya.ads.AdPlacement
 import dev.avinya.ads.AdUnitIds
 import dev.avinya.ads.internal.NativeMemoryPressure
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdLoaderCallback
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdRequest
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -61,7 +63,7 @@ class AndroidNativeAdPlatformTest {
         val result = async { AndroidNativeAdPlatform(loader).load(placement(), 2, 0) }
         runCurrent()
 
-        loader.callbacks[0].onNativeAdLoaded(Mockito.mock(com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd::class.java))
+        loader.callbacks[0].onNativeAdLoaded(Mockito.mock(NativeAd::class.java))
         loader.callbacks[0].onAdLoadingCompleted()
         runCurrent()
         loader.callbacks[1].onAdLoadingCompleted()
@@ -84,7 +86,7 @@ class AndroidNativeAdPlatformTest {
     @Test
     fun `cancelling a sequential batch destroys the ads already accumulated`() = runTest(dispatcher) {
         val loader = RecordingLoader()
-        val firstAd = Mockito.mock(com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd::class.java)
+        val firstAd = Mockito.mock(NativeAd::class.java)
         val load = async { AndroidNativeAdPlatform(loader).load(placement(), 2, 0) }
         runCurrent()
 
@@ -109,7 +111,7 @@ class AndroidNativeAdPlatformTest {
     @Test
     fun `a batch lost on the way back to the caller is destroyed`() = runTest(dispatcher) {
         val loader = RecordingLoader()
-        val ad = Mockito.mock(com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd::class.java)
+        val ad = Mockito.mock(NativeAd::class.java)
         val load = async { AndroidNativeAdPlatform(loader).load(placement(), 1, 0) }
         runCurrent()
 
@@ -194,6 +196,42 @@ class AndroidNativeAdPlatformTest {
         Mockito.verifyNoMoreInteractions(application)
     }
 
+    @Test
+    fun `parallel native loads deliver one completion and preserve event attribution`() {
+        val callbacks = mutableListOf<String>()
+        val clicked = mutableListOf<NativeAd>()
+        val seen = mutableListOf<NativeAd>()
+        val batch = NativeLoadBatch(3, object : NativeAdLoaderCallback {
+            override fun onNativeAdLoaded(nativeAd: NativeAd, events: AndroidNativeEvents) {
+                callbacks += "loaded"
+                events.click = { clicked += nativeAd }
+                events.impression = { seen += nativeAd }
+            }
+            override fun onAdFailedToLoad(adError: LoadAdError) { callbacks += "failed" }
+            override fun onAdLoadingCompleted() { callbacks += "complete" }
+        })
+        val first = NativeLoadListener(batch)
+        val second = NativeLoadListener(batch)
+        val third = NativeLoadListener(batch)
+        val firstAd = Mockito.mock(NativeAd::class.java)
+        val secondAd = Mockito.mock(NativeAd::class.java)
+        val failure = LoadAdError(AdRequest.ERROR_CODE_NO_FILL, "no fill", MobileAds.ERROR_DOMAIN, null, null)
+        second.loaded(secondAd)
+        second.onAdFailedToLoad(failure)
+        third.onAdFailedToLoad(failure)
+        assertEquals(listOf("loaded", "failed"), callbacks)
+        first.loaded(firstAd)
+        third.onAdFailedToLoad(failure)
+        first.onAdImpression()
+        second.onAdClicked()
+        assertEquals(listOf("loaded", "failed", "loaded", "complete"), callbacks)
+        assertEquals(listOf(firstAd), seen)
+        assertEquals(listOf(secondAd), clicked)
+        val orphan = Mockito.mock(NativeAd::class.java)
+        third.loaded(orphan)
+        Mockito.verify(orphan).destroy()
+    }
+
     private fun placement(batching: NativeAdBatching = NativeAdBatching.Sequential) = AdPlacement(
         id = "native",
         format = AdFormat.Native,
@@ -206,12 +244,12 @@ class AndroidNativeAdPlatformTest {
         var multiRequests = 0
         val callbacks = mutableListOf<NativeAdLoaderCallback>()
 
-        override fun loadOne(request: NativeAdRequest, callback: NativeAdLoaderCallback) {
+        override fun loadOne(request: AdPlacement, callback: NativeAdLoaderCallback) {
             singleRequests++
             callbacks += callback
         }
 
-        override fun loadMany(request: NativeAdRequest, count: Int, callback: NativeAdLoaderCallback) {
+        override fun loadMany(request: AdPlacement, count: Int, callback: NativeAdLoaderCallback) {
             multiRequests++
             callbacks += callback
         }

@@ -11,9 +11,6 @@ public data class NativeAdOptions(
     val disableImageLoading: Boolean = false,
     /**
      * Request multiple images per image asset (where the creative provides them).
-     *
-     * **iOS only.** The Android GMA Next-Gen `NativeAdRequest.Builder` exposes no
-     * equivalent option, so this flag has no effect on Android.
      */
     val requestMultipleImages: Boolean = false,
     /** Placement of the AdChoices icon. */
@@ -28,9 +25,8 @@ public data class NativeAdOptions(
      * Defaults to [NativeAdBatching.Sequential], which is the only safe choice
      * for mediated or unknown inventory. Set to [NativeAdBatching.GoogleOnly]
      * only when the consumer has confirmed the placement is direct-sold
-     * Google inventory; the platform adapter will then issue a single
-     * multi-ad request (capped at 5) instead of sequential single-ad
-     * requests. The SDK never infers this from server-side configuration.
+     * Google inventory. Android uses up to five independent requests in parallel
+     * to keep impression and click attribution per creative. iOS uses one batch. The SDK never infers this from server-side configuration.
      */
     val batching: NativeAdBatching = NativeAdBatching.Sequential,
 )

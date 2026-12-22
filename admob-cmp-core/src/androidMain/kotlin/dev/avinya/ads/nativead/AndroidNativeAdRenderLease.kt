@@ -2,7 +2,7 @@
 
 package dev.avinya.ads.nativead
 
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
+import com.google.android.gms.ads.nativead.NativeAd
 import dev.avinya.ads.AdPlacement
 import dev.avinya.ads.InternalAdMobCmpApi
 import dev.avinya.ads.internal.NativeAdSessionRenderOwner

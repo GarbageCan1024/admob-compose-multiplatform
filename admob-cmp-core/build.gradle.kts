@@ -75,7 +75,7 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.androidx.lifecycle.process)
-            implementation(libs.google.ads.mobile.sdk)
+            api(libs.google.play.services.ads)
             implementation(libs.google.user.messaging.platform)
         }
         commonTest.dependencies {
@@ -85,7 +85,7 @@ kotlin {
         getByName("androidHostTest").dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
-            implementation(libs.google.ads.mobile.sdk)
+            implementation(libs.google.play.services.ads)
             implementation(libs.mockito.core)
         }
     }

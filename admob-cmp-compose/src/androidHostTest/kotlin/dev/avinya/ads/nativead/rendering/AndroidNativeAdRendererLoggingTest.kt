@@ -6,8 +6,8 @@ import android.graphics.Typeface
 import android.util.DisplayMetrics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
-import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
+import com.google.android.gms.ads.nativead.NativeAd
+import com.google.android.gms.ads.nativead.NativeAdView
 import dev.avinya.ads.AdLogSink
 import dev.avinya.ads.AdLogger
 import dev.avinya.ads.nativead.layout.AdFontFamily

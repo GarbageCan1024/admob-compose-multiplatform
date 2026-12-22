@@ -22,9 +22,6 @@ pluginManagement {
                 includeGroupAndSubgroups("androidx")
                 includeGroupAndSubgroups("com.android")
                 includeGroupAndSubgroups("com.google")
-                // GMA Next-Gen (ads-mobile-sdk) pulls cronet from org.chromium.net,
-                // which is served by Google's Maven repo, not Maven Central.
-                includeGroupAndSubgroups("org.chromium")
             }
         }
         mavenCentral()
@@ -49,9 +46,6 @@ dependencyResolutionManagement {
                 includeGroupAndSubgroups("androidx")
                 includeGroupAndSubgroups("com.android")
                 includeGroupAndSubgroups("com.google")
-                // GMA Next-Gen (ads-mobile-sdk) pulls cronet from org.chromium.net,
-                // which is served by Google's Maven repo, not Maven Central.
-                includeGroupAndSubgroups("org.chromium")
             }
         }
         mavenCentral()

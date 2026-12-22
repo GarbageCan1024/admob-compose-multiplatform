@@ -3,13 +3,10 @@ package dev.avinya.ads
 import dev.avinya.ads.internal.BannerCore
 import dev.avinya.ads.internal.BannerPlatform
 import dev.avinya.ads.internal.suspendSingleShot
-import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
-import com.google.android.libraries.ads.mobile.sdk.banner.AdView
-import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd
-import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdEventCallback
-import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest
-import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
-import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.LoadAdError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -26,17 +23,28 @@ import kotlinx.coroutines.withContext
  */
 internal interface AndroidBannerAdViewFacade {
     fun create(activity: android.app.Activity): AdView
-    fun loadAd(adView: AdView, request: BannerAdRequest, callback: AdLoadCallback<BannerAd>)
-    fun unregisterBannerAd(adView: AdView): BannerAd?
+    fun loadAd(adView: AdView, unitId: String, size: AdSize, options: AdRequestOptions, listener: AdListener)
+    fun responseInfo(adView: AdView): AdResponseInfo?
     fun destroy(adView: AdView)
 }
 
 internal object GmaAndroidBannerAdViewFacade : AndroidBannerAdViewFacade {
     override fun create(activity: android.app.Activity): AdView = AdView(activity)
-    override fun loadAd(adView: AdView, request: BannerAdRequest, callback: AdLoadCallback<BannerAd>): Unit =
-        adView.loadAd(request, callback)
-    override fun unregisterBannerAd(adView: AdView): BannerAd? = adView.unregisterBannerAd()
-    override fun destroy(adView: AdView): Unit = adView.destroy()
+
+    override fun loadAd(adView: AdView, unitId: String, size: AdSize, options: AdRequestOptions, listener: AdListener) {
+        adView.adUnitId = unitId
+        adView.setAdSize(size)
+        adView.adListener = listener
+        adView.loadAd(options.toAndroidAdRequest())
+    }
+
+    override fun responseInfo(adView: AdView): AdResponseInfo? = adView.responseInfo.toCommon()
+
+    override fun destroy(adView: AdView) {
+        adView.setOnPaidEventListener(null)
+        adView.adListener = object : AdListener() {}
+        adView.destroy()
+    }
 }
 
 /**
@@ -64,7 +72,6 @@ internal class AndroidBannerAdController internal constructor(
     override val loadState: StateFlow<AdLoadState> get() = core.loadState
     override val events: SharedFlow<AdEvent> get() = core.events
 
-    internal fun currentAd(): BannerAd? = core.currentBanner()?.ad
     internal fun currentView(): AdView? = core.currentBanner()?.view
 
     internal fun attach() = core.attach()
@@ -124,82 +131,47 @@ internal class AndroidBannerAdController internal constructor(
                 return@suspendSingleShot
             }
             val mergedOptions = requestOptions.withCollapsible(sizePolicy)
-            val request = BannerAdRequest.Builder(placement.androidAdUnitId, size)
-                .applyOptions(mergedOptions)
-                .build()
             val adView = adViews.create(activity)
-            // Exactly one terminal callback owns this AdView. GMA delivers its callbacks on a
-            // background pool and can deliver TWO terminal callbacks for one request (#45), so
-            // both the claim and every view call it guards have to happen on one thread —
-            // claiming on the callback thread and then hopping would let a second callback
-            // observe an unclaimed view and reach the same statements. Main is that thread, so
-            // the whole settle transaction is posted rather than just its cleanup.
             val ownership = BannerLoadOwnership(adView, adViews)
             continuation.invokeOnCancellation { runOnMain { ownership.destroyIfUnclaimed() } }
-            adViews.loadAd(adView, request, object : AdLoadCallback<BannerAd> {
-                override fun onAdLoaded(ad: BannerAd) = runOnMain {
-                    // Main-confined from here. A second onAdLoaded, or a failure arriving after
-                    // this one won, finds the view claimed and must not touch it: it is the live
-                    // banner BannerCore owns by then.
+            if (!continuation.isActive) return@suspendSingleShot
+            val listener = object : AdListener() {
+                override fun onAdImpression() {
+                    core.emitPlatformEvent(AdEvent.Impression(placement.id))
+                }
+
+                override fun onAdClicked() {
+                    core.emitPlatformEvent(AdEvent.Clicked(placement.id))
+                }
+
+                override fun onAdLoaded() = runOnMain {
                     if (!ownership.claim()) return@runOnMain
                     if (!continuation.isActive) {
                         ownership.destroyClaimed()
                         return@runOnMain
                     }
-                    ad.adEventCallback = object : BannerAdEventCallback {
-                        override fun onAdImpression() {
-                            core.emitPlatformEvent(AdEvent.Impression(placement.id))
-                        }
-
-                        override fun onAdClicked() {
-                            core.emitPlatformEvent(AdEvent.Clicked(placement.id))
-                        }
-
-                        override fun onAdPaid(value: com.google.android.libraries.ads.mobile.sdk.common.AdValue) {
-                            core.emitPlatformEvent(
-                                AdEvent.Paid(
-                                    placement.id,
-                                    PaidEvent(placement.id, value.toCommon(), ad.getResponseInfo().toCommon())
-                                )
-                            )
-                        }
-                    }
-                    // The core publishes Loaded/_loadState after the banner is swapped, so the
-                    // composable mirrors the NEW ad.
-                    // AdView.loadAd automatically registers before this callback. Detach the
-                    // loaded ad immediately so the SDK's server-driven refresh loop is cancelled;
-                    // BannerCore remains the single owner of refresh/load-once semantics.
-                    // unregisterBannerAd() and destroy() are both @MainThread in the Next-Gen
-                    // reference, which is why this whole block is posted rather than run inline.
-                    val detachedAd = adViews.unregisterBannerAd(adView) ?: ad
-                    // Capture response info HERE, on Main, because BannerCore resumes on whatever
-                    // dispatcher its caller used and reading it there put a GMA access on an
-                    // arbitrary thread (CLAUDE.md invariant #5). Response info is fixed once the
-                    // ad is loaded, so a snapshot loses nothing.
-                    val loaded = AndroidLoadedBanner(
-                        adView,
-                        detachedAd,
-                        detachedAd.getResponseInfo().toCommon(),
-                        adViews,
-                        runOnMain,
-                    )
-                    // resume() hands ownership to BannerCore; onUndelivered covers the waiter
-                    // being cancelled while this value is in flight. The claim above is what
-                    // makes this single-shot: GMA can deliver terminal callbacks on two threads
-                    // at once, and the loser of a bare `if (isActive) resume(...)` throws
-                    // `Already resumed` on the SDK's own thread, killing the process (#45).
+                    val loaded = AndroidLoadedBanner(adView, adViews.responseInfo(adView), adViews, runOnMain)
                     continuation.resume(AdAttemptResult.Success(loaded)) { loaded.destroy() }
                 }
 
                 override fun onAdFailedToLoad(adError: LoadAdError) = runOnMain {
-                    // Destroy only as the callback that claimed this load. If onAdLoaded already
-                    // won, this AdView is the live banner BannerCore now owns; if the load was
-                    // cancelled, invokeOnCancellation destroyed it.
                     if (!ownership.claim()) return@runOnMain
-                    continuation.resume(AdAttemptResult.Failure(adError.toAdError()))
                     ownership.destroyClaimed()
+                    continuation.resume(AdAttemptResult.Failure(adError.toAdError()))
                 }
-            })
+            }
+            try {
+                adView.setOnPaidEventListener { value ->
+                    runOnMain {
+                        val event = PaidEvent(placement.id, value.toCommon(), adViews.responseInfo(adView))
+                        core.emitPlatformEvent(AdEvent.Paid(placement.id, event))
+                    }
+                }
+                adViews.loadAd(adView, placement.androidAdUnitId, size, mergedOptions, listener)
+            } catch (failure: Throwable) {
+                ownership.destroyIfUnclaimed()
+                throw failure
+            }
         }
     }
 }
@@ -242,7 +214,6 @@ private class BannerLoadOwnership(
 
 internal data class AndroidLoadedBanner(
     val view: AdView,
-    val ad: BannerAd,
     /** Snapshotted on Main at load time — see the capture site in `loadBanner`. */
     val responseInfo: AdResponseInfo?,
     private val adViews: AndroidBannerAdViewFacade = GmaAndroidBannerAdViewFacade,
@@ -250,9 +221,7 @@ internal data class AndroidLoadedBanner(
 ) {
     fun destroy() {
         runOnMain {
-            adViews.unregisterBannerAd(view)
             adViews.destroy(view)
-            ad.destroy()
         }
     }
 }
@@ -272,8 +241,7 @@ private fun defaultRunOnMain(block: () -> Unit) {
 }
 
 @InternalAdMobCmpApi
-public fun BannerAdController.currentAndroidBannerAd(): BannerAd? =
-    (this as? AndroidBannerAdController)?.currentAd()
+public fun BannerAdController.currentAndroidBannerAd(): AdView? = currentAndroidBannerView()
 
 @InternalAdMobCmpApi
 public fun BannerAdController.currentAndroidBannerView(): AdView? =
