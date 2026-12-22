@@ -69,7 +69,7 @@ describe('build-time static SVG only', () => {
       'soft 4 / hard 6',
       'UIScreen.mainScreen',
       'NETWORK_ERROR',
-      'upstream SDK gap',
+      'The Android implementation does not emit these events.',
     ]) {
       expect(html).toContain(needle);
     }
