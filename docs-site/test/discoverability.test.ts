@@ -1,3 +1,4 @@
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -36,8 +37,9 @@ describe('repository discovery metadata', () => {
     const changelog = readRepoFile(
       'docs-site/src/content/docs/reference/changelog.mdx'
     );
-    const currentVersion = versionName();
-
+    const forkVersion = versionName();
+    const currentVersion = forkVersion.split('-gma.')[0];
+    expect(changelog).toContain(`Independent fork build ${forkVersion}.`);
     expect(changelog).toContain(`release is **${currentVersion}**.`);
 
     const currentRows = [...changelog.matchAll(/^\| ([0-9][^|]*?) \| Current \|/gm)].map(
@@ -62,7 +64,7 @@ describe('repository discovery metadata', () => {
   it('uses the searchable product description in Maven metadata', () => {
     const properties = readRepoFile('gradle.properties');
     expect(properties).toContain(
-      'POM_DESCRIPTION=Open-source Kotlin Multiplatform and Compose Multiplatform SDK for Google AdMob on Android and iOS, published as dev.avinya.ads:admob-cmp.'
+      'POM_DESCRIPTION=Open-source Kotlin Multiplatform and Compose Multiplatform SDK for Google AdMob on Android and iOS, published as io.github.garbagecan1024:admob-cmp.'
     );
   });
 

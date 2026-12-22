@@ -1,3 +1,4 @@
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 // @ts-check
 import { defineConfig } from 'astro/config';
 import { unified } from '@astrojs/markdown-remark';
@@ -182,12 +183,12 @@ export default defineConfig({
         starlightLlmsTxt({
           projectName: 'AdMob CMP',
           description:
-            'A Kotlin Multiplatform / Compose Multiplatform AdMob SDK. Six ad formats (banner, interstitial, rewarded, rewarded interstitial, app-open, native), UMP consent wired into the initialization flow, mediation, paid/revenue events, and a Gradle plugin that fixes Kotlin/Native iOS test linking. Published to Maven Central as dev.avinya.ads:admob-cmp.',
+            'A Kotlin Multiplatform / Compose Multiplatform AdMob SDK. Six ad formats (banner, interstitial, rewarded, rewarded interstitial, app-open, native), UMP consent wired into the initialization flow, mediation, paid/revenue events, and a Gradle plugin that fixes Kotlin/Native iOS test linking. Published to Maven Central as io.github.garbagecan1024:admob-cmp.',
           details: [
             '## Coordinates',
             '',
-            '- Maven coordinate: `dev.avinya.ads:admob-cmp`',
-            '- Gradle plugin id: `dev.avinya.ads.admob-cmp`',
+            '- Maven coordinate: `io.github.garbagecan1024:admob-cmp`',
+            '- Gradle plugin id: `io.github.garbagecan1024.admob-cmp`',
             '- Modules: `admob-cmp` (facade), `admob-cmp-core`, `admob-cmp-compose`',
             '- Platforms: Android and iOS. There is no desktop or web ad implementation.',
             '- Licence: Apache-2.0',
@@ -217,7 +218,7 @@ export default defineConfig({
             },
             {
               label: 'Maven Central',
-              url: 'https://central.sonatype.com/artifact/dev.avinya.ads/admob-cmp',
+              url: 'https://central.sonatype.com/artifact/io.github.garbagecan1024/admob-cmp',
               description: 'Published artifacts and the current release version.',
             },
             {

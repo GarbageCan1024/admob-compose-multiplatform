@@ -1,4 +1,5 @@
 ---
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 title: "Install AdMob CMP in Kotlin Multiplatform"
 description: "Dependency configuration guide for AdMob CMP — Gradle setup, version catalog alignment, module selection, and Kotlin/Native test linking."
 sidebar:
@@ -27,7 +28,7 @@ dependencyResolutionManagement {
 
 ## Which dependency coordinate should I use?
 
-AdMob CMP is published on Maven Central under the group `dev.avinya.ads`.
+This independent fork uses `io.github.garbagecan1024`. Ensure the fork version is available in your configured repositories. For a local build, add `mavenLocal()` to both dependency and plugin repositories. Kotlin packages remain under `dev.avinya.ads`. Remove upstream modules before adding the fork.
 
 ### Umbrella facade artifact (recommended)
 
@@ -38,7 +39,7 @@ Most Compose Multiplatform applications should depend on the umbrella coordinate
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.avinya.ads:admob-cmp:2.8.0")
+            implementation("io.github.garbagecan1024:admob-cmp:2.8.0-gma.1")
         }
     }
 }
@@ -50,8 +51,8 @@ The umbrella artifact includes both `admob-cmp-core` and `admob-cmp-compose`.
 
 For projects that do not use Compose Multiplatform or require decoupled architectures, the underlying modules can be imported individually:
 
-- `dev.avinya.ads:admob-cmp-core:2.4.0`: Contains core controllers (`AdManager`, `BannerAdController`, `InterstitialAdController`), lifecycle state machines, ad caching, retry policies, and platform adapters. Has no Compose Multiplatform dependencies.
-- `dev.avinya.ads:admob-cmp-compose:2.4.0`: Contains Compose Multiplatform composables (`rememberAdManager()`, `BannerAdView`, `NativeAdView`). Depends on `admob-cmp-core`.
+- `io.github.garbagecan1024:admob-cmp-core:2.8.0-gma.1`: Contains core controllers (`AdManager`, `BannerAdController`, `InterstitialAdController`), lifecycle state machines, ad caching, retry policies, and platform adapters. Has no Compose Multiplatform dependencies.
+- `io.github.garbagecan1024:admob-cmp-compose:2.8.0-gma.1`: Contains Compose Multiplatform composables (`rememberAdManager()`, `BannerAdView`, `NativeAdView`). Depends on `admob-cmp-core`.
 
 ## Version catalog configuration
 
@@ -60,15 +61,15 @@ For multi-module Gradle projects, manage library dependencies and plugin definit
 ```toml
 # gradle/libs.versions.toml
 [versions]
-admob-cmp = "2.8.0"
+admob-cmp = "2.8.0-gma.1"
 
 [libraries]
-admob-cmp = { module = "dev.avinya.ads:admob-cmp", version.ref = "admob-cmp" }
-admob-cmp-core = { module = "dev.avinya.ads:admob-cmp-core", version.ref = "admob-cmp" }
-admob-cmp-compose = { module = "dev.avinya.ads:admob-cmp-compose", version.ref = "admob-cmp" }
+admob-cmp = { module = "io.github.garbagecan1024:admob-cmp", version.ref = "admob-cmp" }
+admob-cmp-core = { module = "io.github.garbagecan1024:admob-cmp-core", version.ref = "admob-cmp" }
+admob-cmp-compose = { module = "io.github.garbagecan1024:admob-cmp-compose", version.ref = "admob-cmp" }
 
 [plugins]
-admob-cmp = { id = "dev.avinya.ads.admob-cmp", version.ref = "admob-cmp" }
+admob-cmp = { id = "io.github.garbagecan1024.admob-cmp", version.ref = "admob-cmp" }
 ```
 
 In your module build script:
@@ -90,12 +91,12 @@ Maintaining identical versions across library coordinates and the Gradle plugin 
 
 When running Kotlin/Native unit tests (such as `./gradlew :shared:iosSimulatorArm64Test`), the Kotlin compiler produces a standalone test binary without Xcode or Swift Package Manager build phases. If shared code references native Google Mobile Ads Objective-C symbols, the linker fails with undefined symbol errors (`_OBJC_CLASS_$_GADMobileAds`, `_OBJC_CLASS_$_GADRequest`, etc.).
 
-To resolve Kotlin/Native test linking, apply the `dev.avinya.ads.admob-cmp` Gradle plugin to modules containing Kotlin/Native test targets:
+To resolve Kotlin/Native test linking, apply the `io.github.garbagecan1024.admob-cmp` Gradle plugin to modules containing Kotlin/Native test targets:
 
 ```kotlin
 // shared/build.gradle.kts
 plugins {
-    id("dev.avinya.ads.admob-cmp") version "2.8.0"
+    id("io.github.garbagecan1024.admob-cmp") version "2.8.0-gma.1"
 }
 ```
 

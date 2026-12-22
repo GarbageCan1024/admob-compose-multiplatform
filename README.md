@@ -5,20 +5,22 @@
 
 <h1 align="center">AdMob CMP — Compose Multiplatform AdMob SDK for Android and iOS</h1>
 
-> This fork of 2.8.0 uses Android `com.google.android.gms:play-services-ads:25.6.0`. The Maven Central coordinates below refer to upstream. See the [Android migration guide](docs/android-gma-migration.md) before switching builds.
+> **Independent GMA fork.** GarbageCan1024 modified [AdMob CMP 2.8.0 by Meet Miyani / Avinya](https://github.com/Meet-Miyani/admob-compose-multiplatform/tree/2.8.0) to use Android `com.google.android.gms:play-services-ads:25.6.0` in place of GMA Next-Gen. See [NOTICE](NOTICE) and [LICENSE](LICENSE).
+>
+> The examples target `io.github.garbagecan1024:admob-cmp:2.8.0-gma.1`. Use a repository containing the fork, such as Maven Local after a local build. The linked Avinya site documents upstream. Keep `dev.avinya.ads` Kotlin imports and replace all upstream dependencies together. See the [Android migration guide](docs/android-gma-migration.md).
 
 <div align="center">
 
-[![Maven Central](https://img.shields.io/maven-central/v/dev.avinya.ads/admob-cmp?style=flat-square&label=Maven%20Central&labelColor=16181a&color=ee3a20)](https://central.sonatype.com/artifact/dev.avinya.ads/admob-cmp)
-[![Kotlin](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FMeet-Miyani%2Fadmob-compose-multiplatform%2Fmaster%2Fgradle%2Flibs.versions.toml&query=%24.versions.kotlin&label=Kotlin&style=flat-square&logo=kotlin&logoColor=white&labelColor=16181a&color=2e3134)](#compatibility)
-[![Compose Multiplatform](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FMeet-Miyani%2Fadmob-compose-multiplatform%2Fmaster%2Fgradle%2Flibs.versions.toml&query=%24.versions.composeMultiplatform&label=Compose%20Multiplatform&style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=16181a&color=2e3134)](#compatibility)
+[![Maven Central](https://img.shields.io/maven-central/v/io.github.garbagecan1024/admob-cmp?style=flat-square&label=Maven%20Central&labelColor=16181a&color=ee3a20)](https://central.sonatype.com/artifact/io.github.garbagecan1024/admob-cmp)
+[![Kotlin](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FGarbageCan1024%2Fadmob-compose-multiplatform%2Fgma-legacy-2.8.0%2Fgradle%2Flibs.versions.toml&query=%24.versions.kotlin&label=Kotlin&style=flat-square&logo=kotlin&logoColor=white&labelColor=16181a&color=2e3134)](#compatibility)
+[![Compose Multiplatform](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FGarbageCan1024%2Fadmob-compose-multiplatform%2Fgma-legacy-2.8.0%2Fgradle%2Flibs.versions.toml&query=%24.versions.composeMultiplatform&label=Compose%20Multiplatform&style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=16181a&color=2e3134)](#compatibility)
 [![Platforms](https://img.shields.io/badge/platforms-Android%2026%2B%20%C2%B7%20iOS%2015%2B-2e3134?style=flat-square&labelColor=16181a)](#compatibility)
-[![License](https://img.shields.io/github/license/Meet-Miyani/admob-compose-multiplatform?style=flat-square&labelColor=16181a&color=2e3134)](LICENSE)
+[![License](https://img.shields.io/github/license/GarbageCan1024/admob-compose-multiplatform?style=flat-square&labelColor=16181a&color=2e3134)](LICENSE)
 <br>
 [![Documentation](https://img.shields.io/badge/docs-ads.avinya.dev-ee3a20?style=flat-square&labelColor=16181a)](https://ads.avinya.dev)
 [![API reference](https://img.shields.io/badge/API-reference-2e3134?style=flat-square&labelColor=16181a)](https://ads.avinya.dev/reference/api/)
 [![GitHub stars](https://img.shields.io/github/stars/Meet-Miyani/admob-compose-multiplatform?style=flat-square&logo=github&logoColor=white&labelColor=16181a&color=2e3134)](https://github.com/Meet-Miyani/admob-compose-multiplatform/stargazers)
-[![Last commit](https://img.shields.io/github/last-commit/Meet-Miyani/admob-compose-multiplatform/master?style=flat-square&label=updated&labelColor=16181a&color=2e3134)](https://github.com/Meet-Miyani/admob-compose-multiplatform/commits/master)
+[![Last commit](https://img.shields.io/github/last-commit/GarbageCan1024/admob-compose-multiplatform/gma-legacy-2.8.0?style=flat-square&label=updated&labelColor=16181a&color=2e3134)](https://github.com/GarbageCan1024/admob-compose-multiplatform/commits/gma-legacy-2.8.0)
 [![Discussions](https://img.shields.io/github/discussions/Meet-Miyani/admob-compose-multiplatform?style=flat-square&label=discussions&labelColor=16181a&color=2e3134)](https://github.com/Meet-Miyani/admob-compose-multiplatform/discussions)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-3fb573?style=flat-square&labelColor=16181a)](#contributing)
 
@@ -31,7 +33,7 @@
 It wraps Google Play services Ads on Android and Google Mobile Ads on iOS, so familiar AdMob concepts such as `AdValue`, `ResponseInfo`, adaptive banner sizes and UMP consent states carry over. You get suspend functions, `StateFlow` state and a sealed `AdEvent` stream. Coming from a hand-rolled `expect class AdManager`? Follow the [migration guide](https://ads.avinya.dev/start/migrate-from-expect-actual/).
 
 > [!NOTE]
-> **CMP means Compose Multiplatform** here, not Consent Management Platform, although UMP consent is built in. The library is **AdMob CMP**, the repository is **`admob-compose-multiplatform`**, and the Maven coordinate is, and will stay, **`dev.avinya.ads:admob-cmp`**.
+> **CMP means Compose Multiplatform** here, not Consent Management Platform, although UMP consent is built in. The library is **AdMob CMP**, the repository is **`admob-compose-multiplatform`**, and the Maven coordinate is, and will stay, **`io.github.garbagecan1024:admob-cmp`**.
 
 ## Ad formats
 
@@ -66,7 +68,7 @@ All six formats, on both platforms, from one API. Select a format to open its gu
 **1. Add the dependency** to `commonMain`:
 
 ```kotlin
-implementation("dev.avinya.ads:admob-cmp:2.8.0")
+implementation("io.github.garbagecan1024:admob-cmp:2.8.0-gma.1")
 ```
 
 **2. Configure each platform.** Google's SDKs need an app ID on both, and iOS also needs two Swift packages.
@@ -121,7 +123,7 @@ A Kotlin/Native test executable has no Xcode to resolve the Swift packages for i
 
 ```kotlin
 plugins {
-    id("dev.avinya.ads.admob-cmp") version "2.8.0"
+    id("io.github.garbagecan1024.admob-cmp") version "2.8.0-gma.1"
 }
 ```
 
@@ -259,9 +261,9 @@ NativeAdView(session = session, slotKey = "after-article-3", placement = nativeP
 
 | admob-cmp | Kotlin | Compose Multiplatform | Android `minSdk` | iOS deployment target |
 |---|---|---|---|---|
-| 2.8.0 | 2.4.20 | 1.12.0 | 26 | 15.0 |
+| 2.8.0-gma.1 | 2.4.20 | 1.12.0 | 26 | 15.0 |
 
-Underlying Google SDKs bound by 2.8.0:
+Underlying Google SDKs bound by 2.8.0-gma.1:
 
 | Google Mobile Ads, Android | Google Mobile Ads, iOS | User Messaging Platform, Android | User Messaging Platform, iOS |
 |---|---|---|---|
@@ -295,10 +297,10 @@ Underlying Google SDKs bound by 2.8.0:
 
 | Artifact | What it is |
 |---|---|
-| `dev.avinya.ads:admob-cmp` | The facade. This is the one to depend on. It brings in core and compose. |
-| `dev.avinya.ads:admob-cmp-core` | Compose-free controller API. |
-| `dev.avinya.ads:admob-cmp-compose` | `BannerAdView`, `NativeAdView` and `rememberAdManager`. |
-| `dev.avinya.ads:admob-cmp-gradle-plugin` | Kotlin/Native test linking, applied by the `dev.avinya.ads.admob-cmp` plugin id. |
+| `io.github.garbagecan1024:admob-cmp` | The facade. This is the one to depend on. It brings in core and compose. |
+| `io.github.garbagecan1024:admob-cmp-core` | Compose-free controller API. |
+| `io.github.garbagecan1024:admob-cmp-compose` | `BannerAdView`, `NativeAdView` and `rememberAdManager`. |
+| `io.github.garbagecan1024:admob-cmp-gradle-plugin` | Kotlin/Native test linking, applied by the `io.github.garbagecan1024.admob-cmp` plugin id. |
 
 Compose Multiplatform is required only for the composable surface. The SDK is consumable from Kotlin Multiplatform / Gradle projects only: it compiles into the consumer's umbrella framework, so a pure-Swift iOS app cannot adopt it without a Kotlin Multiplatform shim.
 
@@ -393,7 +395,7 @@ Not sponsoring? Starring the repo, sharing it with another KMP developer, or wri
 
 ## License
 
-[Apache License 2.0](LICENSE). Built by [Avinya](https://avinya.dev).
+[Apache License 2.0](LICENSE). Originally built by [Avinya](https://avinya.dev). The [GMA fork](NOTICE) is maintained by GarbageCan1024.
 
 ---
 

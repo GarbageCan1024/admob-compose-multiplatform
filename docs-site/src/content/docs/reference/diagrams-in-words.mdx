@@ -1,4 +1,5 @@
 ---
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 title: "Architecture diagrams described in words"
 description: >-
   Plain-text descriptions of every architecture diagram in the AdMob CMP
@@ -21,7 +22,7 @@ information the diagram carries, written out.
 
 _Encodes `admob-cmp/CLAUDE.md` invariants #1, #7._
 
-dev.avinya.ads:admob-cmp is an umbrella artefact. It holds essentially no code of its own; it exists so that a consumer adds one dependency and gets both underlying modules, which it re-exports with Gradle api scope: admob-cmp-core and admob-cmp-compose.
+io.github.garbagecan1024:admob-cmp is an umbrella artefact. It holds essentially no code of its own; it exists so that a consumer adds one dependency and gets both underlying modules, which it re-exports with Gradle api scope: admob-cmp-core and admob-cmp-compose.
 
 admob-cmp-core has no Compose dependency. Its commonMain source set holds the public API — AdManager, the per-format controllers, AdPlacement, AdConfig, AdEvent, AdError, consent and diagnostics — plus the internal shared state machines FullScreenSlotCore, BannerCore, NativeAdCoordinatorCore, NativeAdSessionCore and AdRetry. The package dev.avinya.ads.appopen holds AppOpenAdCoordinator, while dev.avinya.ads.nativead holds the bounded native-session contract, policies, options and media information.
 

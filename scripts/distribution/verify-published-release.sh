@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 # Build a throwaway KMP consumer against published admob-cmp artifacts.
 #
 # Two modes:
@@ -66,12 +67,12 @@ if [ "${USE_LOCAL}" -eq 1 ]; then
         google()
         gradlePluginPortal()
         mavenCentral {
-            content { excludeGroupByRegex(\"dev\\\\.avinya\\\\.ads.*\") }
+            content { excludeGroupByRegex(\"io[.]github[.]garbagecan1024([.].*)?\") }
         }"
   DEPENDENCY_REPOS="mavenLocal()
         google()
         mavenCentral {
-            content { excludeGroupByRegex(\"dev\\\\.avinya\\\\.ads.*\") }
+            content { excludeGroupByRegex(\"io[.]github[.]garbagecan1024([.].*)?\") }
         }"
   MODE="Maven Local"
 else
@@ -119,7 +120,7 @@ cat > "${FIXTURE}/build.gradle.kts" <<EOF
 plugins {
     kotlin("multiplatform") version "${KOTLIN_VERSION}"
     id("com.android.library") version "${AGP_VERSION}"
-    id("dev.avinya.ads.admob-cmp") version "${VERSION}"
+    id("io.github.garbagecan1024.admob-cmp") version "${VERSION}"
 }
 
 kotlin {
@@ -129,7 +130,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.avinya.ads:admob-cmp:${VERSION}")
+            implementation("io.github.garbagecan1024:admob-cmp:${VERSION}")
         }
         // Required, not optional: without a test source set,
         // linkDebugTestIosSimulatorArm64 has nothing to link, reports NO-SOURCE,
@@ -251,8 +252,8 @@ fi
 
 echo
 echo "== Resolved coordinates =="
-echo "  dev.avinya.ads:admob-cmp:${VERSION}"
-echo "  dev.avinya.ads.admob-cmp (Gradle plugin) ${VERSION}"
+echo "  io.github.garbagecan1024:admob-cmp:${VERSION}"
+echo "  io.github.garbagecan1024.admob-cmp (Gradle plugin) ${VERSION}"
 echo "  resolved from: ${MODE}"
 
 if [ "${KEEP}" -eq 1 ]; then

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 # Verify the POM metadata that ships in every published artifact.
 #
 # Published POMs are immutable: 1.0.0-1.1.0 carry the pre-rename repo URL
@@ -11,7 +12,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-NEW_REPO="https://github.com/Meet-Miyani/admob-compose-multiplatform"
+NEW_REPO="https://github.com/GarbageCan1024/admob-compose-multiplatform"
 OLD_REPO="https://github.com/Meet-Miyani/Admob-CMP"
 TRADEMARK="Not affiliated with or endorsed by Google."
 FAIL=0
@@ -38,12 +39,20 @@ check_contains() { # check_contains <file> <key> <substring>
   esac
 }
 
+echo "== Redistribution files =="
+cmp -s "$ROOT/LICENSE" "$ROOT/admob-cmp/LICENSE" || fail "The facade must carry the complete root license."
+grep -q "Meet Miyani" "$ROOT/NOTICE" || fail "Upstream attribution missing"
+grep -q "GarbageCan1024" "$ROOT/NOTICE" || fail "Fork attribution missing"
+
 echo "== URL and SCM properties (both files that define them) =="
 for f in "${ROOT}/gradle.properties" "${ROOT}/admob-cmp-gradle-plugin/gradle.properties"; do
+  check_eq "$f" GROUP "io.github.garbagecan1024"
+  check_eq "$f" POM_DEVELOPER_ID "GarbageCan1024"
+  check_eq "$f" POM_LICENSE_NAME "Apache License 2.0"
   check_eq "$f" POM_URL                 "${NEW_REPO}"
   check_eq "$f" POM_SCM_URL             "${NEW_REPO}"
   check_eq "$f" POM_SCM_CONNECTION      "scm:git:${NEW_REPO}.git"
-  check_eq "$f" POM_SCM_DEV_CONNECTION  "scm:git:ssh://git@github.com/Meet-Miyani/admob-compose-multiplatform.git"
+  check_eq "$f" POM_SCM_DEV_CONNECTION  "scm:git:ssh://git@github.com/GarbageCan1024/admob-compose-multiplatform.git"
 done
 
 echo "== No file anywhere still references the old repo slug =="

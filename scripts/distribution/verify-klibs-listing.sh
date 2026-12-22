@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 # Verify the klibs.io listing for admob-cmp.
 #
 # klibs.io is a Next.js app that returns HTTP 200 for every path, including
@@ -12,7 +13,7 @@
 #   2  network or tooling failure — result is unknown, not negative
 set -uo pipefail
 
-REPO_OWNER="${REPO_OWNER:-Meet-Miyani}"
+REPO_OWNER="${REPO_OWNER:-GarbageCan1024}"
 REPO_SLUG="${REPO_SLUG:-admob-compose-multiplatform}"
 URL="https://klibs.io/project/${REPO_OWNER}/${REPO_SLUG}"
 

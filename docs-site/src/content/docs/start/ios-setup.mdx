@@ -1,4 +1,5 @@
 ---
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 title: "AdMob iOS setup for Kotlin Multiplatform"
 description: "iOS platform configuration for AdMob CMP — Swift Package Manager setup, Info.plist metadata, App Tracking Transparency hooks, and build verification."
 sidebar:
@@ -104,12 +105,12 @@ On non-iOS platforms, `requestAuthorization()` completes immediately without dis
 
 ## Kotlin/Native test cinterop linkage
 
-Executing Kotlin/Native test tasks (such as `./gradlew :shared:iosSimulatorArm64Test`) invokes the Kotlin compiler directly without Xcode or SPM. Apply the `dev.avinya.ads.admob-cmp` Gradle plugin to your shared module to inject required framework search paths into test executables:
+Executing Kotlin/Native test tasks (such as `./gradlew :shared:iosSimulatorArm64Test`) invokes the Kotlin compiler directly without Xcode or SPM. Apply the `io.github.garbagecan1024.admob-cmp` Gradle plugin to your shared module to inject required framework search paths into test executables:
 
 ```kotlin
 // shared/build.gradle.kts
 plugins {
-    id("dev.avinya.ads.admob-cmp") version "2.8.0"
+    id("io.github.garbagecan1024.admob-cmp") version "2.8.0-gma.1"
 }
 ```
 

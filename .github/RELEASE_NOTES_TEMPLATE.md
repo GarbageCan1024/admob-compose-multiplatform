@@ -1,5 +1,6 @@
+<!-- Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0. -->
 <!--
-Release notes template for dev.avinya.ads:admob-cmp.
+Release notes template for io.github.garbagecan1024:admob-cmp.
 
 Copy everything below the marker into the GitHub release body and fill the
 <ANGLE BRACKET> fields. Delete any section that does not apply — an empty
@@ -39,7 +40,7 @@ paid/revenue events.
 
 ```kotlin
 // commonMain
-implementation("dev.avinya.ads:admob-cmp:<VERSION>")
+implementation("io.github.garbagecan1024:admob-cmp:<VERSION>")
 ```
 
 📖 [Quickstart](https://ads.avinya.dev/start/quickstart/) ·
@@ -66,7 +67,7 @@ Full guide: <https://ads.avinya.dev/... link the specific page>
 ### Upgrading from <PREVIOUS VERSION>
 
 ```kotlin
-implementation("dev.avinya.ads:admob-cmp:<VERSION>")
+implementation("io.github.garbagecan1024:admob-cmp:<VERSION>")
 ```
 
 <State whether any source change is required. If the public ABI is unchanged,
@@ -83,7 +84,7 @@ Full matrix: https://ads.avinya.dev/reference/compatibility/
 
 ### Notes
 
-- The Gradle plugin (`dev.avinya.ads:admob-cmp-gradle-plugin`) is versioned in
+- The Gradle plugin (`io.github.garbagecan1024:admob-cmp-gradle-plugin`) is versioned in
   lockstep with the library. Always use matching versions.
 - <Anything platform-specific that did or did not change.>
 

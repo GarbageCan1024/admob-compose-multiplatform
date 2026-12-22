@@ -1,4 +1,5 @@
 ---
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 title: "Kotlin and Compose compatibility matrix"
 description: "Kotlin compatibility matrix for Compose Multiplatform AdMob SDK — toolchain, Android minSdk, iOS deployment targets, and bound Google SDK versions."
 sidebar:
@@ -10,10 +11,11 @@ import PlatformMatrix from '../../../components/diagrams/PlatformMatrix.astro';
 
 ## Supported versions and platform targets
 
-Every row in the matrix reflects the exact toolchain and platform SDK bindings published in the version catalog:
+The first row describes the independent GMA fork. Older rows document upstream versions.
 
 | `admob-cmp` | Kotlin | Compose Multiplatform | Android `minSdk` | iOS deployment target |
 |---|---|---|---|---|
+| 2.8.0-gma.1 | 2.4.20 | 1.12.0 | 26 | 15.0 |
 | 2.4.0 | 2.4.20 | 1.12.0 | 26 | 15.0 |
 | 2.3.0 | 2.3.20 | 1.11.1 | 26 | 15.0 |
 | 2.2.0 | 2.3.20 | 1.11.1 | 26 | 15.0 |
@@ -47,7 +49,7 @@ From the Kotlin evolution principles: "klib binaries are backwards compatible st
 
 If an iOS build or test task fails with undefined `GAD*` or `UMP*` symbols:
 1. **Xcode application build:** Ensure the official `GoogleMobileAds` and `UserMessagingPlatform` Swift packages are added to your Xcode target (see [iOS setup](/start/ios-setup/)).
-2. **Kotlin/Native test execution:** Ensure the `dev.avinya.ads.admob-cmp` Gradle plugin is applied to configure test linker flags and framework paths (see [Installation](/start/installation/)).
+2. **Kotlin/Native test execution:** Ensure the `io.github.garbagecan1024.admob-cmp` Gradle plugin is applied to configure test linker flags and framework paths (see [Installation](/start/installation/)).
 3. **Missing JavaScriptCore:** Ensure `-framework JavaScriptCore` is included in `OTHER_LDFLAGS` if building a static framework without automatic linking.
 
 Undefined native symbols indicate a native iOS framework or link configuration issue, not a Kotlin klib version mismatch.

@@ -1,3 +1,4 @@
+<!-- Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0. -->
 # Contributing to AdMob CMP
 
 Issues and pull requests are welcome. The narrative version of this guide —
@@ -81,7 +82,7 @@ move, it moves into `scripts/release-readiness.sh`.
 
 Stated so a contribution does not propose changing them in good faith:
 
-- The published Maven coordinate stays `dev.avinya.ads:admob-cmp`.
+- The fork uses `io.github.garbagecan1024:admob-cmp`.
 - The public ABI stays frozen absent a deliberate major version.
 - The iOS distribution stays bindings-only — never add `staticLibraries` to
   the cinterop `.def` files.

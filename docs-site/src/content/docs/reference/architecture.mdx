@@ -1,4 +1,5 @@
 ---
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 title: "Architecture of the Compose Multiplatform SDK"
 description: "The architecture behind this Compose Multiplatform AdMob SDK — one shared state machine, two thin platform adapters, bindings-only iOS, and the event flow."
 sidebar:
@@ -14,10 +15,10 @@ import ModuleMap from '../../../components/diagrams/ModuleMap.astro';
 
 | Module / Artifact | Purpose & Contents |
 |---|---|
-| `dev.avinya.ads:admob-cmp` | Umbrella artifact aggregating `admob-cmp-core` and `admob-cmp-compose` for Compose Multiplatform projects. |
-| `dev.avinya.ads:admob-cmp-core` | Core engine: `AdManager`, full-screen controllers, bounded native-session coordinator, consent state machine, diagnostics, and event streams. |
-| `dev.avinya.ads:admob-cmp-compose` | Compose Multiplatform UI integration: `BannerAdView`, session-aware `NativeAdView`, viewport bindings, and `rememberAdManager`. |
-| `dev.avinya.ads.admob-cmp` (Gradle Plugin) | Gradle plugin managing version-stamped iOS native test framework dependencies and linker flags for Kotlin/Native test binaries. |
+| `io.github.garbagecan1024:admob-cmp` | Umbrella artifact aggregating `admob-cmp-core` and `admob-cmp-compose` for Compose Multiplatform projects. |
+| `io.github.garbagecan1024:admob-cmp-core` | Core engine: `AdManager`, full-screen controllers, bounded native-session coordinator, consent state machine, diagnostics, and event streams. |
+| `io.github.garbagecan1024:admob-cmp-compose` | Compose Multiplatform UI integration: `BannerAdView`, session-aware `NativeAdView`, viewport bindings, and `rememberAdManager`. |
+| `io.github.garbagecan1024.admob-cmp` (Gradle Plugin) | Gradle plugin managing version-stamped iOS native test framework dependencies and linker flags for Kotlin/Native test binaries. |
 
 `androidMain` provides `AndroidGoogleAdManager` with slots, native-session platform loading and banner handling over the Android GMA SDK, the `AdMob.manager(context)` singleton, and process lifecycle monitoring (`ProcessLifecycleOwner`).
 
@@ -37,7 +38,7 @@ Format-specific handling remains encapsulated within platform adapters. A platfo
 
 ## Why does iOS ship bindings instead of binaries?
 
-The iOS implementation compiles against official GMA and UMP XCFrameworks via Kotlin/Native **cinterop**. The `dev.avinya.ads.admob-cmp` Gradle plugin downloads header zips into `build/admob-cmp-ios-frameworks/` (a version-stamped build cache) strictly for header binding generation. The published library klibs contain header **bindings**, never Google's binary frameworks. The consuming iOS app links GMA and UMP natively using Swift Package Manager.
+The iOS implementation compiles against official GMA and UMP XCFrameworks via Kotlin/Native **cinterop**. The `io.github.garbagecan1024.admob-cmp` Gradle plugin downloads header zips into `build/admob-cmp-ios-frameworks/` (a version-stamped build cache) strictly for header binding generation. The published library klibs contain header **bindings**, never Google's binary frameworks. The consuming iOS app links GMA and UMP natively using Swift Package Manager.
 
 This approach was selected over alternative binary distribution models:
 - **CocoaPods packaging:** Rejected to maintain primary alignment with Swift Package Manager across iOS projects.

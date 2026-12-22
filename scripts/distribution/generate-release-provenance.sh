@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 # Produces the provenance assets that accompany a GitHub release: a checksum manifest and an SPDX
 # SBOM describing exactly which artifacts were published, at which version, from which commit.
 #
@@ -86,7 +87,7 @@ for path in sorted(p for p in staging.rglob("*") if p.is_file() and p.suffix not
         "filesAnalyzed": False,
         "licenseConcluded": "Apache-2.0",
         "licenseDeclared": "Apache-2.0",
-        "supplier": "Organization: Avinya",
+        "supplier": "Person: GarbageCan1024",
         "externalRefs": ([{
             "referenceCategory": "PACKAGE-MANAGER",
             "referenceType": "purl",
@@ -109,12 +110,12 @@ doc = {
     "dataLicense": "CC0-1.0",
     "SPDXID": "SPDXRef-DOCUMENT",
     "name": f"admob-cmp-{version}",
-    "documentNamespace": f"https://ads.avinya.dev/spdx/admob-cmp/{version}/{commit}",
+    "documentNamespace": f"https://github.com/GarbageCan1024/admob-compose-multiplatform/spdx/{version}/{commit}",
     "creationInfo": {
         "created": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "creators": ["Tool: admob-cmp-release-provenance", "Organization: Avinya"],
+        "creators": ["Tool: admob-cmp-release-provenance", "Person: GarbageCan1024"],
     },
-    "comment": f"Built from commit {commit} of https://github.com/Meet-Miyani/admob-compose-multiplatform",
+    "comment": f"Built from commit {commit} of https://github.com/GarbageCan1024/admob-compose-multiplatform",
     "packages": packages,
     "relationships": relationships,
 }

@@ -1,3 +1,4 @@
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 /**
  * Structured-data builders and the OpenGraph image path helper.
  *
@@ -104,7 +105,7 @@ export function softwareSourceCodeJsonLd(siteUrl: string, repoUrl: string): obje
     '@context': 'https://schema.org',
     '@type': 'SoftwareSourceCode',
     name: 'AdMob CMP',
-    alternateName: 'dev.avinya.ads:admob-cmp',
+    alternateName: 'io.github.garbagecan1024:admob-cmp',
     description:
       'Open-source Kotlin Multiplatform and Compose Multiplatform SDK for Google AdMob on Android and iOS, with banner, interstitial, rewarded, rewarded interstitial, app-open, and native ads.',
     url: absolute(siteUrl, '/'),

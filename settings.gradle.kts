@@ -1,3 +1,4 @@
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 rootProject.name = "AdmobCMP"
 
 val consumePublishedAdmobCmp =
@@ -14,7 +15,10 @@ pluginManagement {
         if (consumePublished) {
             exclusiveContent {
                 forRepository { mavenLocal() }
-                filter { includeGroup("dev.avinya.ads") }
+                filter {
+                    includeGroup("io.github.garbagecan1024.admob-cmp")
+                    includeModule("io.github.garbagecan1024", "admob-cmp-gradle-plugin")
+                }
             }
         }
         google {
@@ -37,7 +41,7 @@ dependencyResolutionManagement {
                     mavenLocal()
                 }
                 filter {
-                    includeGroup("dev.avinya.ads")
+                    includeModuleByRegex("io[.]github[.]garbagecan1024", "admob-cmp(-.*)?")
                 }
             }
         }

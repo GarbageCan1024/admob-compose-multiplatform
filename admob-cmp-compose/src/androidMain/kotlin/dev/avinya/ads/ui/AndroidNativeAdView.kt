@@ -1,3 +1,4 @@
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 @file:OptIn(dev.avinya.ads.InternalAdMobCmpApi::class)
 
 package dev.avinya.ads.ui

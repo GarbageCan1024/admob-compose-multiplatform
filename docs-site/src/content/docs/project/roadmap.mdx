@@ -1,4 +1,5 @@
 ---
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 title: "Roadmap for the Compose Multiplatform SDK"
 description: "What is next for this Compose Multiplatform AdMob SDK — the Kotlin Multiplatform SwiftPM import migration, four gates it waits on, and no promised dates."
 sidebar:
@@ -16,7 +17,7 @@ about removing setup friction, not about missing functionality.
 
 | | |
 |---|---|
-| **Shipped** | Six ad formats, UMP consent in the init flow, mediation support, paid events, and the `dev.avinya.ads.admob-cmp` Gradle plugin for Kotlin/Native iOS test linking |
+| **Shipped** | Six ad formats, UMP consent in the init flow, mediation support, paid events, and the `io.github.garbagecan1024.admob-cmp` Gradle plugin for Kotlin/Native iOS test linking |
 | **Planned, gated** | SwiftPM import migration — removes both the Gradle plugin and the manual Xcode package step |
 | **Not planned** | Direct support for ad networks other than AdMob (mediation covers this), and renaming the published Maven coordinate |
 
@@ -37,7 +38,7 @@ the current Gradle plugin unnecessary:
 > framework."
 
 What shipping it would mean for a consumer, concretely: no
-`dev.avinya.ads.admob-cmp` plugin, no manually-added Swift
+`io.github.garbagecan1024.admob-cmp` plugin, no manually-added Swift
 packages in Xcode, and one added one-time `integrateLinkagePackage`
 step. Version 2.0.0 has already shipped without this migration.
 Because adopting SwiftPM import would raise the Kotlin floor and
@@ -112,7 +113,7 @@ artifact. That works because `purchases-ios` is open source.
 Google Mobile Ads is a closed-source prebuilt binary: there is no
 source to compile, and the XCFramework ships only third-party
 licences with no grant to redistribute GMA itself. Embedding
-Google's binary in a `dev.avinya.ads` artifact would also
+Google's binary in a `io.github.garbagecan1024` artifact would also
 reintroduce the duplicate Objective-C class problem that breaks
 mediation adapters — the exact thing the bindings-only design
 avoids. Same destination, different vehicle. The

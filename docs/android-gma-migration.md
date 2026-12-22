@@ -1,10 +1,26 @@
 # Android GMA migration from AdMob CMP 2.8.0
 
-This fork starts at upstream `2.8.0` (`9258aea`). Android uses
+GarbageCan1024 based this fork on upstream `2.8.0` (`9258aea`). Android uses
 `com.google.android.gms:play-services-ads:25.6.0` and UMP 4.0.0. The common
-Kotlin API, shared state machines, iOS bindings and iOS plugin are unchanged.
-Use a distinct private version for distribution. Never overwrite the upstream
-2.8.0 artifacts.
+Kotlin API, shared state machines, iOS bindings and iOS plugin implementation are unchanged.
+See [NOTICE](../NOTICE) for attribution and [LICENSE](../LICENSE) for the license.
+
+## Repository and identifiers
+
+Use a repository containing the fork for both dependency and plugin resolution.
+For a local build, run `./gradlew publishToMavenLocal -PsignAllPublications=false` and
+`./gradlew -p admob-cmp-gradle-plugin publishToMavenLocal -PsignAllPublications=false`, then add
+`mavenLocal()` under both `dependencyResolutionManagement.repositories`
+and `pluginManagement.repositories` in the consumer's settings.
+
+* Replace the upstream dependency with `implementation("io.github.garbagecan1024:admob-cmp:2.8.0-gma.1")`.
+  Use the same group and version for direct core or Compose dependencies.
+* If you use the iOS linking plugin, switch to
+  `id("io.github.garbagecan1024.admob-cmp") version "2.8.0-gma.1"`.
+* Leave Kotlin imports under `dev.avinya.ads`. Remove any transitive upstream
+  modules to avoid duplicate classes. Android-only consumers can omit the plugin.
+* Fork versions follow `<upstream>-gma.<revision>`. Increment the revision
+  for a new build on the same upstream release.
 
 ## Consumer migration
 

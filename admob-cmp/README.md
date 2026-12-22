@@ -1,7 +1,9 @@
 # admob-cmp — Compose Multiplatform AdMob SDK
 
+> Modified by GarbageCan1024 from [AdMob CMP 2.8.0](../NOTICE). See the [fork migration guide](../docs/android-gma-migration.md).
+
 A Compose Multiplatform wrapper over the Google Mobile Ads SDKs for **Android**
-(GMA Next-Gen SDK, released — currently v1.x GA) and **iOS**
+(classic Google Mobile Ads SDK 25.6.0) and **iOS**
 (GMA iOS 13.x). One Kotlin API for banner, interstitial, rewarded, rewarded
 interstitial, app-open, and native ads, with UMP consent built into the
 initialization flow, paid/revenue events, and mediation support.
@@ -15,7 +17,7 @@ stream. See [Architecture](https://ads.avinya.dev/reference/architecture/) for t
 
 ```kotlin
 // commonMain
-implementation("dev.avinya.ads:admob-cmp:1.1.1")
+implementation("io.github.garbagecan1024:admob-cmp:2.8.0-gma.1")
 ```
 
 If your project runs Kotlin/Native tests (`:yourModule:iosSimulatorArm64Test`), also apply
@@ -23,7 +25,7 @@ the Gradle plugin — without it the test link fails on `Undefined symbols … _
 
 ```kotlin
 plugins {
-    id("dev.avinya.ads.admob-cmp") version "1.1.1"
+    id("io.github.garbagecan1024.admob-cmp") version "2.8.0-gma.1"
 }
 ```
 
@@ -42,7 +44,7 @@ compatible compiler.
 
 | admob-cmp | Kotlin | Compose Multiplatform | Android minSdk | iOS deployment target |
 |---|---|---|---|---|
-| 1.1.1 | 2.3.20 | 1.11.1 | 26 | 15.0 |
+| 2.8.0-gma.1 | 2.4.20 | 1.12.0 | 26 | 15.0 |
 | 1.1.0 | 2.3.20 | 1.11.1 | 26 | 15.0 |
 | 1.0.2 | 2.3.20 | 1.11.1 | 26 | 15.0 |
 | 1.0.0 | 2.3.20 | 1.11.1 | 26 | 15.0 |
@@ -125,7 +127,7 @@ migration examples.
 
 | Platform | Minimum |
 |----------|---------|
-| Android  | API 26+, GMA Next-Gen SDK (transitive) |
+| Android  | API 26+, Google Mobile Ads SDK 25.6.0 (transitive) |
 | iOS      | iOS 15+, GMA + UMP via SPM (see SETUP.md) |
 
 ## Building this module

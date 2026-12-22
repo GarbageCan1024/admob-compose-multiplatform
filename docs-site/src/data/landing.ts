@@ -1,3 +1,4 @@
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 export interface LandingFormat {
   slug: string;
   name: string;
@@ -102,8 +103,8 @@ export interface LandingMeta {
 }
 
 export const landingMeta: LandingMeta = {
-  mavenCoordinate: 'dev.avinya.ads:admob-cmp:2.8.0',
-  gradlePlugin: 'dev.avinya.ads.admob-cmp:2.8.0',
+  mavenCoordinate: 'io.github.garbagecan1024:admob-cmp:2.8.0-gma.1',
+  gradlePlugin: 'io.github.garbagecan1024.admob-cmp:2.8.0-gma.1',
   kotlinVersion: '2.4.20',
   composeMultiplatformVersion: '1.12.0',
   androidMinSdk: 26,

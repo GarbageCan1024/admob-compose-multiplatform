@@ -1,4 +1,9 @@
+<!-- Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0. -->
 # Security Policy
+
+This policy and the contact details below apply to the upstream project.
+For this independent GMA fork, contact the fork maintainer privately through
+[the fork repository](https://github.com/GarbageCan1024/admob-compose-multiplatform).
 
 ## Supported versions
 

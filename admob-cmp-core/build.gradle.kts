@@ -1,7 +1,8 @@
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    id("dev.avinya.ads.admob-cmp")
+    id("io.github.garbagecan1024.admob-cmp")
     id("org.jetbrains.dokka")
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidKmpLibrary)
@@ -101,7 +102,7 @@ dokka {
         )
         sourceLink {
             localDirectory.set(layout.projectDirectory)
-            remoteUrl("https://github.com/Meet-Miyani/admob-compose-multiplatform/blob/master/admob-cmp-core")
+            remoteUrl("https://github.com/GarbageCan1024/admob-compose-multiplatform/blob/gma-legacy-2.8.0/admob-cmp-core")
             remoteLineSuffix.set("#L")
         }
     }
@@ -124,3 +125,4 @@ mavenPublishing {
     )
 }
 
+apply(from = "../gradle/distribution-notices.gradle.kts")

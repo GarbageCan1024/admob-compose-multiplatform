@@ -1,9 +1,10 @@
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 import org.gradle.api.publish.maven.MavenPublication
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.extraProperties
 
 plugins {
-    id("dev.avinya.ads.admob-cmp")
+    id("io.github.garbagecan1024.admob-cmp")
     id("org.jetbrains.dokka")
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidKmpLibrary)
@@ -112,7 +113,7 @@ composeCompiler {
 
 publishing {
     publications.named<MavenPublication>("kotlinMultiplatform") {
-        pom.withXml(PromotePomDependenciesToCompileScope("dev.avinya.ads", setOf("admob-cmp-core")))
+        pom.withXml(PromotePomDependenciesToCompileScope(providers.gradleProperty("GROUP").get(), setOf("admob-cmp-core")))
     }
 }
 
@@ -122,7 +123,7 @@ val verifyKotlinMultiplatformPomDependencyScopes = tasks.register<VerifyPomDepen
     dependsOn("generatePomFileForKotlinMultiplatformPublication")
 
     pomFile.set(layout.buildDirectory.file("publications/kotlinMultiplatform/pom-default.xml"))
-    groupId.set("dev.avinya.ads")
+    groupId.set(providers.gradleProperty("GROUP"))
     expectedArtifactIds.set(setOf("admob-cmp-core"))
 }
 
@@ -138,7 +139,7 @@ dokka {
         )
         sourceLink {
             localDirectory.set(layout.projectDirectory)
-            remoteUrl("https://github.com/Meet-Miyani/admob-compose-multiplatform/blob/master/admob-cmp-compose")
+            remoteUrl("https://github.com/GarbageCan1024/admob-compose-multiplatform/blob/gma-legacy-2.8.0/admob-cmp-compose")
             remoteLineSuffix.set("#L")
         }
     }
@@ -154,3 +155,5 @@ mavenPublishing {
         )
     )
 }
+
+apply(from = "../gradle/distribution-notices.gradle.kts")

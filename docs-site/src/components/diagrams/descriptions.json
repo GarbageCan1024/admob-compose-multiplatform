@@ -1,11 +1,12 @@
 {
   "module-map": {
     "id": "module-map",
+    "modificationNotice": "Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.",
     "title": "Module map: one shared core, two thin platform adapters",
     "desc": "How admob-cmp, admob-cmp-core and admob-cmp-compose relate, and which code lives in commonMain, androidMain and iosMain.",
     "invariants": [1, 7],
     "prose": [
-      "dev.avinya.ads:admob-cmp is an umbrella artefact. It holds essentially no code of its own; it exists so that a consumer adds one dependency and gets both underlying modules, which it re-exports with Gradle api scope: admob-cmp-core and admob-cmp-compose.",
+      "io.github.garbagecan1024:admob-cmp is an umbrella artefact. It holds essentially no code of its own; it exists so that a consumer adds one dependency and gets both underlying modules, which it re-exports with Gradle api scope: admob-cmp-core and admob-cmp-compose.",
       "admob-cmp-core has no Compose dependency. Its commonMain source set holds the public API — AdManager, the per-format controllers, AdPlacement, AdConfig, AdEvent, AdError, consent and diagnostics — plus the internal shared state machines FullScreenSlotCore, BannerCore, NativeAdCoordinatorCore, NativeAdSessionCore and AdRetry. The package dev.avinya.ads.appopen holds AppOpenAdCoordinator, while dev.avinya.ads.nativead holds the bounded native-session contract, policies, options and media information.",
       "admob-cmp-compose holds everything that requires Compose Multiplatform: the dev.avinya.ads.ui composables BannerAdView and NativeAdView, the adLayout {} DSL with its validator and templates in dev.avinya.ads.nativead.layout, and the debug screen in dev.avinya.ads.debug.",
       "androidMain supplies AndroidGoogleAdManager and Android native-session platform adapters backed by the GMA SDK on API level 26 and above, the AdMob.manager(context) singleton, and a ProcessLifecycleOwner foreground signal. iosMain supplies IosGoogleAdManager, iOS native-session adapters, banner and consent over Kotlin/Native cinterop bindings against GMA 13.x on iOS 15 and above, a UIKit native-ad renderer, and an NSNotificationCenter foreground signal.",

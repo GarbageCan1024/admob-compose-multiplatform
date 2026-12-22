@@ -1,4 +1,5 @@
 ---
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 title: "Quickstart: Compose Multiplatform AdMob Integration"
 description: "Learn how to render your first Google AdMob test ad in Compose Multiplatform, and how to transition cleanly to a production release."
 sidebar:
@@ -19,7 +20,7 @@ First, add the core AdMob CMP library to your shared Kotlin module.
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("dev.avinya.ads:admob-cmp:2.8.0")
+            implementation("io.github.garbagecan1024:admob-cmp:2.8.0-gma.1")
         }
     }
 }
@@ -32,7 +33,7 @@ If your project runs Kotlin/Native unit tests (`:shared:iosSimulatorArm64Test`),
 ```kotlin
 // shared/build.gradle.kts
 plugins {
-    id("dev.avinya.ads.admob-cmp") version "2.8.0"
+    id("io.github.garbagecan1024.admob-cmp") version "2.8.0-gma.1"
 }
 ```
 

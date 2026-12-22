@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 /**
  * Asserts that `dist/` carries every SEO artefact this plan promised.
  * Run by `npm run verify`, which the docs-site workflow gates the deploy on.
@@ -70,7 +71,7 @@ for (const file of ['llms.txt', 'llms-full.txt', 'llms-small.txt']) {
   }
 }
 const llms = await readFile(path.join(DIST, 'llms.txt'), 'utf8');
-check(llms.includes('dev.avinya.ads:admob-cmp'), 'llms.txt states the Maven coordinate');
+check(llms.includes('io.github.garbagecan1024:admob-cmp'), 'llms.txt states the Maven coordinate');
 check(llms.includes('trademarks of Google LLC'), 'llms.txt carries the trademark disclaimer');
 
 console.log('api reference');

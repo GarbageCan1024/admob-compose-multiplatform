@@ -1,3 +1,4 @@
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 language = Objective-C
 modules = GoogleMobileAds
-userSetupHint = admob-cmp ships Google Mobile Ads BINDINGS only, never Google's binaries. An iOS APP link gets them from the GoogleMobileAds Swift package (Xcode > Add Package Dependencies, 13.7.0+). A Kotlin/Native TEST executable has no Xcode, so it must link them itself - apply the dev.avinya.ads.admob-cmp Gradle plugin, or see https://github.com/Meet-Miyani/admob-compose-multiplatform/blob/master/admob-cmp/docs/SETUP.md#kotlinnative-test-executables
+userSetupHint = admob-cmp ships Google Mobile Ads BINDINGS only, never Google's binaries. An iOS APP link gets them from the GoogleMobileAds Swift package (Xcode > Add Package Dependencies, 13.7.0+). A Kotlin/Native TEST executable has no Xcode, so it must link them itself - apply the io.github.garbagecan1024.admob-cmp Gradle plugin, or see https://github.com/GarbageCan1024/admob-compose-multiplatform/blob/gma-legacy-2.8.0/docs/android-gma-migration.md

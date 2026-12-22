@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 /**
  * Generates src/content/docs/reference/diagrams-in-words.mdx from
  * src/components/diagrams/descriptions.json.
@@ -35,6 +36,7 @@ export function renderProsePage(descriptions) {
 
   return [
     '---',
+    '# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.',
     // The title carries the keywords because it drives <title> and the OG card;
     // sidebar.label keeps the navigation entry short. Keep the rendered
     // `<title> | AdMob CMP` under ~60 chars.

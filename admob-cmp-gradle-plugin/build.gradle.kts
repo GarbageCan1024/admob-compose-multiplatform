@@ -1,3 +1,4 @@
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 import java.util.Properties
 
 plugins {
@@ -19,9 +20,9 @@ dependencies {
 gradlePlugin {
     plugins {
         create("admobCmp") {
-            id = "dev.avinya.ads.admob-cmp"
+            id = "io.github.garbagecan1024.admob-cmp"
             implementationClass = "dev.avinya.ads.gradle.AdMobCmpPlugin"
-            displayName = "AdMob CMP"
+            displayName = "Independent Fork of AdMob CMP"
             description = "Links Google Mobile Ads into Kotlin/Native test executables for admob-cmp consumers."
         }
     }
@@ -58,3 +59,4 @@ sourceSets.main {
     resources.srcDir(generateNativeDeps.map { it.destinationFile.get().asFile.parentFile })
 }
 
+apply(from = "../gradle/distribution-notices.gradle.kts")

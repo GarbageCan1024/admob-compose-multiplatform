@@ -1,0 +1,20 @@
+AdMob CMP — independent fork maintained by GarbageCan1024
+
+Based on AdMob CMP 2.8.0 by Meet Miyani / Avinya
+https://github.com/Meet-Miyani/admob-compose-multiplatform/tree/2.8.0
+Upstream commit 9258aeaf8e2391cf9d5fa1e65ac407f1f8a70499
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+GarbageCan1024 modified the Android implementation to replace GMA Next-Gen
+with the classic Google Mobile Ads SDK. The fork also changes publication
+coordinates, build configuration, API snapshots, tests and documentation.
+Fork source https://github.com/GarbageCan1024/admob-compose-multiplatform
+
+Modified files also include the generated Android API snapshot at
+admob-cmp-core/api/android/admob-cmp-core.api. The module copy of LICENSE
+has been replaced with the full Apache 2.0 text.
+
+AdMob and Google Mobile Ads are trademarks of Google LLC.
+This fork is independently maintained. Google and the upstream authors
+do not sponsor or endorse this distribution. Third-party SDKs are subject
+to their own licenses and terms.

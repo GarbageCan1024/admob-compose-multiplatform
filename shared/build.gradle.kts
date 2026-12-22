@@ -1,8 +1,9 @@
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
-    id("dev.avinya.ads.admob-cmp")
+    id("io.github.garbagecan1024.admob-cmp")
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidKmpLibrary)
     alias(libs.plugins.composeMultiplatform)
@@ -83,7 +84,7 @@ kotlin {
             dependencies {
                 implementation(project(":showcase"))
                 if (consumePublishedAdmobCmp) {
-                    implementation("dev.avinya.ads:admob-cmp:${providers.gradleProperty("VERSION_NAME").get()}")
+                    implementation("${providers.gradleProperty("GROUP").get()}:admob-cmp:${providers.gradleProperty("VERSION_NAME").get()}")
                 } else {
                     implementation(project(":admob-cmp-compose"))
                 }

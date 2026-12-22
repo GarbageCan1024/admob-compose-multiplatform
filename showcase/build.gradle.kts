@@ -1,3 +1,4 @@
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -5,7 +6,7 @@ plugins {
     // executables. Without it, :showcase:iosSimulatorArm64Test fails at link with
     // "Undefined symbols ... _OBJC_CLASS_$_GADBannerView". An iOS app resolves
     // these from Xcode's SPM packages; a test executable has no Xcode.
-    id("dev.avinya.ads.admob-cmp")
+    id("io.github.garbagecan1024.admob-cmp")
     alias(libs.plugins.kotlinMultiplatform)
     alias(libs.plugins.androidKmpLibrary)
     alias(libs.plugins.composeMultiplatform)
@@ -65,7 +66,7 @@ kotlin {
                 implementation(libs.androidx.room.paging)
 
                 if (consumePublishedAdmobCmp) {
-                    implementation("dev.avinya.ads:admob-cmp:${providers.gradleProperty("VERSION_NAME").get()}")
+                    implementation("${providers.gradleProperty("GROUP").get()}:admob-cmp:${providers.gradleProperty("VERSION_NAME").get()}")
                 } else {
                     implementation(project(":admob-cmp-compose"))
                 }

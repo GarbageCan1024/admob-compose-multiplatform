@@ -1,4 +1,5 @@
 ---
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 title: "Troubleshooting AdMob on Kotlin Multiplatform"
 description: "Diagnosing and fixing AdMob errors on Kotlin Multiplatform — undefined symbols, linking iOS tests, fill errors, consent gates, and manifest configuration."
 sidebar:
@@ -20,12 +21,12 @@ ld: symbol(s) not found for architecture arm64
 
 This error occurs because `admob-cmp` publishes header cinterop bindings rather than native binary frameworks. In an iOS application build, Xcode resolves `GAD*` and `UMP*` symbols from Swift Package Manager. However, a Kotlin/Native test binary is built directly by Gradle without invoking Xcode's Swift Package Manager resolution. Consequently, native framework search paths and linker flags must be supplied explicitly during test compilation.
 
-Applying the `dev.avinya.ads.admob-cmp` Gradle plugin resolves this issue automatically for test tasks:
+Applying the `io.github.garbagecan1024.admob-cmp` Gradle plugin resolves this issue automatically for test tasks:
 
 ```kotlin
 // shared/build.gradle.kts
 plugins {
-    id("dev.avinya.ads.admob-cmp") version "2.8.0"
+    id("io.github.garbagecan1024.admob-cmp") version "2.8.0-gma.1"
 }
 ```
 
@@ -45,7 +46,7 @@ Key points when diagnosing this failure:
 - Adding Swift packages to Xcode does not fix Gradle test binary linkage, because Gradle's Kotlin/Native compiler does not read Xcode project SPM dependencies.
 
 <Aside type="danger">
-Adding a Swift Package Manager dependency in Xcode will not resolve a `:linkDebugTestIos…` Gradle failure. Only the `dev.avinya.ads.admob-cmp` Gradle plugin configures linker options for Kotlin/Native test executables.
+Adding a Swift Package Manager dependency in Xcode will not resolve a `:linkDebugTestIos…` Gradle failure. Only the `io.github.garbagecan1024.admob-cmp` Gradle plugin configures linker options for Kotlin/Native test executables.
 </Aside>
 
 ## Identifying link failure boundaries
@@ -56,7 +57,7 @@ The table below outlines common iOS link-time symptoms, their compilation contex
 |---|---|---|---|
 | `Undefined symbol: _OBJC_CLASS_$_GAD*` | Xcode App Build | `GoogleMobileAds` SPM package is missing | Add the GMA Swift package in Xcode (see [iOS setup](/start/ios-setup/)) |
 | `Undefined symbol: _OBJC_CLASS_$_UMP*` | Xcode App Build | `UserMessagingPlatform` SPM package is missing | Add the UMP Swift package in Xcode |
-| `Undefined symbol: _OBJC_CLASS_$_GAD*` or `_UMP*` | Gradle `:linkDebugTestIos…` | Kotlin/Native test binary lacks SPM linking | Apply the `dev.avinya.ads.admob-cmp` Gradle plugin |
+| `Undefined symbol: _OBJC_CLASS_$_GAD*` or `_UMP*` | Gradle `:linkDebugTestIos…` | Kotlin/Native test binary lacks SPM linking | Apply the `io.github.garbagecan1024.admob-cmp` Gradle plugin |
 | `Undefined symbol: _OBJC_CLASS_$_JSContext` | Xcode or Gradle Build | JavaScriptCore framework is not linked | Add `-framework JavaScriptCore` to `OTHER_LDFLAGS` |
 | `Undefined symbol: GADCurrentOrientation…` | Xcode or Gradle Build | GMA SPM package major version mismatch | Update the GMA Swift package to `13.x` |
 | `__swift_FORCE_LOAD_$_swiftCompatibility56` | Gradle Test Build | Swift runtime compatibility libraries unlinked | Apply the Gradle plugin to append Swift toolchain library paths |
@@ -65,7 +66,7 @@ To determine the failing build phase: Gradle tasks starting with `link` and endi
 
 ## How the Gradle plugin resolves test linkage
 
-The `dev.avinya.ads.admob-cmp` Gradle plugin provides automated dependency management for test tasks:
+The `io.github.garbagecan1024.admob-cmp` Gradle plugin provides automated dependency management for test tasks:
 
 1. Registers `downloadGmaIos` and `downloadUmpIos` tasks to download version-stamped GoogleMobileAds and UserMessagingPlatform XCFrameworks into `build/admob-cmp-ios-frameworks/` and verify their SHA-256 checksums.
 2. Configures `link…Test…` tasks for `iosArm64` and `iosSimulatorArm64` to depend on framework downloads.

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 # Collect the automatable rows of spec §12 (success metrics).
 #
 # Four rows are scriptable. The rest need Google Search Console or a manual
@@ -8,7 +9,7 @@
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OWNER="${REPO_OWNER:-Meet-Miyani}"
+OWNER="${REPO_OWNER:-GarbageCan1024}"
 SLUG="${REPO_SLUG:-admob-compose-multiplatform}"
 
 echo "# Metrics snapshot — $(date -u '+%Y-%m-%d %H:%M UTC')"
@@ -56,7 +57,7 @@ else
 fi
 
 printf -- "- Maven Central latest version: "
-curl -s --max-time 25 "https://repo1.maven.org/maven2/dev/avinya/ads/admob-cmp/maven-metadata.xml" \
+curl -s --max-time 25 "https://repo1.maven.org/maven2/io/github/garbagecan1024/admob-cmp/maven-metadata.xml" \
   | python3 -c 'import sys,re
 s = sys.stdin.read()
 m = re.search(r"<latest>([^<]+)</latest>", s) or re.search(r"<version>([^<]+)</version>\s*</versions>", s)
@@ -86,7 +87,7 @@ cat <<'TODO'
       Target: 3+ at 30 days, 10+ at 90.
 - [ ] **Rankings** — run each query below in a logged-out incognito window with
       a US locale, and record the position of any ads.avinya.dev or
-      github.com/Meet-Miyani result, or "unranked" past position 50.
+      github.com/GarbageCan1024 result, or "unranked" past position 50.
       Personalised results make a signed-in check worthless.
 
       1. compose multiplatform native ads          (target: top 20 @30d, top 3 @90d)
