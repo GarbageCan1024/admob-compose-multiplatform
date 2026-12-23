@@ -1,3 +1,4 @@
+// Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 plugins {
     // this is necessary to avoid the plugins to be loaded multiple times
     // in each subproject's classloader
@@ -14,6 +15,17 @@ plugins {
     alias(libs.plugins.dokka)
     alias(libs.plugins.detekt)
     alias(libs.plugins.kover) apply false
+}
+
+tasks.register("publishLocalM2") {
+    group = "closed publish"
+    description = "Publishes the AdMob CMP SDK and iOS linking plugin to Maven Local for closed testing."
+    dependsOn(
+        ":admob-cmp-core:publishToMavenLocal",
+        ":admob-cmp-compose:publishToMavenLocal",
+        ":admob-cmp:publishToMavenLocal",
+        gradle.includedBuild("admob-cmp-gradle-plugin").task(":publishToMavenLocal"),
+    )
 }
 
 // Static analysis, scoped to the PUBLISHED modules. The sample apps and showcase are consumers,

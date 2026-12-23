@@ -65,6 +65,9 @@ All six formats, on both platforms, from one API. Select a format to open its gu
 
 ## Install
 
+For closed testing, run `./gradlew publishLocalM2` in the fork and
+[enable Maven Local in the consuming app](docs/android-gma-migration.md#repository-and-identifiers).
+
 **1. Add the dependency** to `commonMain`:
 
 ```kotlin

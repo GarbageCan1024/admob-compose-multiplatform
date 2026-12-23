@@ -1,4 +1,5 @@
 #!/usr/bin/env sh
+# Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 set -eu
 
 # Resolve repository root by walking up from this script's location
@@ -10,5 +11,4 @@ if [ ! -x "$GRADLE_CMD" ]; then
 fi
 
 cd "$REPO_ROOT"
-$GRADLE_CMD publishToMavenLocal -PsignAllPublications=false
-printf '%s\n' "Published admob-cmp-core, admob-cmp-compose, and admob-cmp to ~/.m2/repository"
+exec "$GRADLE_CMD" publishLocalM2

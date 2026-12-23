@@ -59,4 +59,4 @@ sourceSets.main {
     resources.srcDir(generateNativeDeps.map { it.destinationFile.get().asFile.parentFile })
 }
 
-apply(from = "../gradle/distribution-notices.gradle.kts")
+apply(from = "../gradle/publication.gradle.kts")

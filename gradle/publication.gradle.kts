@@ -1,3 +1,12 @@
+import org.gradle.plugins.signing.Sign
+
+// The plugin is an included build. Only a standalone local publish may skip signing.
+// A combined invocation with a Central task must still require release keys.
+val requestedTasks = (gradle.parent ?: gradle).startParameter.taskNames
+if (requestedTasks.singleOrNull()?.removePrefix(":") == "publishLocalM2") {
+    tasks.withType<Sign>().configureEach { enabled = false }
+}
+
 // Applied to the three SDK projects and the separate Gradle plugin build.
 val distributionRoot = projectDir.parentFile
 val noticeFiles = listOf("LICENSE", "NOTICE").map { distributionRoot.resolve(it) }

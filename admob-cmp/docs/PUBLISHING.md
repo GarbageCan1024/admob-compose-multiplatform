@@ -10,17 +10,26 @@
   Shared POM metadata lives in the root `gradle.properties`; artifact-specific
   names live in each published module's `gradle.properties`.
 
-## Local publish
+## Local publish for closed testing
+
+In Android Studio, open **Gradle → Tasks → closed publish → publishLocalM2**
+in the root project. From the repository root, run the same task with the wrapper.
 
 ```bash
-./admob-cmp/scripts/publish-local.sh
-./gradlew -p admob-cmp-gradle-plugin publishToMavenLocal -PsignAllPublications=false
-./scripts/distribution/verify-published-release.sh 2.8.0-gma.1 --local
+./gradlew publishLocalM2
 ```
 
-Works without signing keys. Publishes `admob-cmp-core`, `admob-cmp-compose`, and
-`admob-cmp`, including Android, iosArm64, iosSimulatorArm64, and KMP-root
-publications under `~/.m2/repository/io/github/garbagecan1024/`.
+Run the task on its own to publish without signing keys. It writes the facade,
+core, Compose, Android and iOS artifacts, the iOS linking plugin and its marker
+to Maven Local, normally under `~/.m2/repository/io/github/garbagecan1024/`.
+The existing `./admob-cmp/scripts/publish-local.sh` runs the same task.
+Rerun it after changing the SDK. See the [consumer setup](../../docs/android-gma-migration.md#repository-and-identifiers).
+
+To verify the published version in a separate consumer, run
+
+```bash
+./scripts/distribution/verify-published-release.sh 2.8.0-gma.1 --local
+```
 
 ## Maven Central
 
@@ -86,7 +95,7 @@ compiled both Android and `iosSimulatorArm64` demo sources successfully.
 Repeat before each release:
 
 ```bash
-./gradlew publishToMavenLocal -PsignAllPublications=false
+./gradlew publishLocalM2
 ./gradlew :shared:compileAndroidMain :shared:compileKotlinIosSimulatorArm64 \
   -PadmobCmpConsumePublished=true --refresh-dependencies
 ```

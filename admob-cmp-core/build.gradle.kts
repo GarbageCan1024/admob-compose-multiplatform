@@ -125,4 +125,4 @@ mavenPublishing {
     )
 }
 
-apply(from = "../gradle/distribution-notices.gradle.kts")
+apply(from = "../gradle/publication.gradle.kts")

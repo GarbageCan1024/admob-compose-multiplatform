@@ -7,11 +7,21 @@ See [NOTICE](../NOTICE) for attribution and [LICENSE](../LICENSE) for the licens
 
 ## Repository and identifiers
 
-Use a repository containing the fork for both dependency and plugin resolution.
-For a local build, run `./gradlew publishToMavenLocal -PsignAllPublications=false` and
-`./gradlew -p admob-cmp-gradle-plugin publishToMavenLocal -PsignAllPublications=false`, then add
-`mavenLocal()` under both `dependencyResolutionManagement.repositories`
-and `pluginManagement.repositories` in the consumer's settings.
+For closed testing, run `./gradlew publishLocalM2` in the fork. In the consuming
+app's `settings.gradle.kts`, add this repository before `mavenCentral()` in
+`dependencyResolutionManagement.repositories`. If you use the iOS linking plugin,
+also add it to `pluginManagement.repositories` before the remote repositories.
+
+```kotlin
+mavenLocal {
+    content {
+        includeModuleByRegex("io[.]github[.]garbagecan1024", "admob-cmp(-.*)?")
+        includeGroup("io.github.garbagecan1024.admob-cmp")
+    }
+}
+```
+
+Remove these local entries when switching to Maven Central.
 
 * Replace the upstream dependency with `implementation("io.github.garbagecan1024:admob-cmp:2.8.0-gma.1")`.
   Use the same group and version for direct core or Compose dependencies.
