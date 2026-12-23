@@ -5,13 +5,16 @@
 
 <h1 align="center">AdMob CMP — Compose Multiplatform AdMob SDK for Android and iOS</h1>
 
-> **Independent GMA fork.** GarbageCan1024 modified [AdMob CMP 2.8.0 by Meet Miyani / Avinya](https://github.com/Meet-Miyani/admob-compose-multiplatform/tree/2.8.0) to use Android `com.google.android.gms:play-services-ads:25.6.0` in place of GMA Next-Gen. See [NOTICE](NOTICE) and [LICENSE](LICENSE).
+> [!IMPORTANT]
+> **Independent fork for the classic Google Mobile Ads SDK on Android**
 >
-> The examples target `io.github.garbagecan1024:admob-cmp:2.8.0-gma.1`. Use a repository containing the fork, such as Maven Local after a local build. The linked Avinya site documents upstream. Keep `dev.avinya.ads` Kotlin imports and replace all upstream dependencies together. See the [Android migration guide](docs/android-gma-migration.md).
+> [Meet Miyani / Avinya](https://github.com/Meet-Miyani/admob-compose-multiplatform) created AdMob CMP. [GarbageCan1024](https://github.com/GarbageCan1024) maintains this fork of [upstream 2.8.0](https://github.com/Meet-Miyani/admob-compose-multiplatform/tree/2.8.0) for apps whose Android dependencies or mediation adapters require `com.google.android.gms:play-services-ads`.
+>
+> This fork replaces GMA Next-Gen on Android and keeps the shared Kotlin API, `dev.avinya.ads` imports and iOS SDK bindings. Follow the [fork installation instructions](#install) or read the [original 2.8.0 README](https://github.com/Meet-Miyani/admob-compose-multiplatform/blob/2.8.0/README.md). See [NOTICE](NOTICE) and [LICENSE](LICENSE) for attribution and licensing.
 
 <div align="center">
 
-[![Maven Central](https://img.shields.io/maven-central/v/io.github.garbagecan1024/admob-cmp?style=flat-square&label=Maven%20Central&labelColor=16181a&color=ee3a20)](https://central.sonatype.com/artifact/io.github.garbagecan1024/admob-cmp)
+[![Upstream on Maven Central](https://img.shields.io/maven-central/v/dev.avinya.ads/admob-cmp?style=flat-square&label=Upstream%20on%20Maven%20Central&labelColor=16181a&color=ee3a20)](https://central.sonatype.com/artifact/dev.avinya.ads/admob-cmp)
 [![Kotlin](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FGarbageCan1024%2Fadmob-compose-multiplatform%2Fgma-legacy-2.8.0%2Fgradle%2Flibs.versions.toml&query=%24.versions.kotlin&label=Kotlin&style=flat-square&logo=kotlin&logoColor=white&labelColor=16181a&color=2e3134)](#compatibility)
 [![Compose Multiplatform](https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2FGarbageCan1024%2Fadmob-compose-multiplatform%2Fgma-legacy-2.8.0%2Fgradle%2Flibs.versions.toml&query=%24.versions.composeMultiplatform&label=Compose%20Multiplatform&style=flat-square&logo=jetpackcompose&logoColor=white&labelColor=16181a&color=2e3134)](#compatibility)
 [![Platforms](https://img.shields.io/badge/platforms-Android%2026%2B%20%C2%B7%20iOS%2015%2B-2e3134?style=flat-square&labelColor=16181a)](#compatibility)
@@ -33,7 +36,7 @@
 It wraps Google Play services Ads on Android and Google Mobile Ads on iOS, so familiar AdMob concepts such as `AdValue`, `ResponseInfo`, adaptive banner sizes and UMP consent states carry over. You get suspend functions, `StateFlow` state and a sealed `AdEvent` stream. Coming from a hand-rolled `expect class AdManager`? Follow the [migration guide](https://ads.avinya.dev/start/migrate-from-expect-actual/).
 
 > [!NOTE]
-> **CMP means Compose Multiplatform** here, not Consent Management Platform, although UMP consent is built in. The library is **AdMob CMP**, the repository is **`admob-compose-multiplatform`**, and the Maven coordinate is, and will stay, **`io.github.garbagecan1024:admob-cmp`**.
+> **CMP means Compose Multiplatform** here. The library also includes UMP support for consent management. The original project publishes **`dev.avinya.ads:admob-cmp`**. See [Install](#install) for this fork's coordinates.
 
 ## Ad formats
 
@@ -65,7 +68,16 @@ All six formats, on both platforms, from one API. Select a format to open its gu
 
 ## Install
 
-For closed testing, run `./gradlew publishLocalM2` in the fork and
+| Edition | Android ads SDK | Kotlin Multiplatform dependency |
+|---|---|---|
+| **This fork** | Classic GMA `play-services-ads:25.6.0` | `io.github.garbagecan1024:admob-cmp:2.8.0-gma.1` |
+| [Upstream 2.8.0](https://github.com/Meet-Miyani/admob-compose-multiplatform/tree/2.8.0) | GMA Next-Gen `ads-mobile-sdk:1.4.0` | `dev.avinya.ads:admob-cmp:2.8.0` |
+
+**Choose one edition.** Both define classes under `dev.avinya.ads`. Mixing them can cause duplicate classes.
+
+When migrating from upstream, switch all AdMob CMP modules and the optional iOS linking plugin together. Remove the Next-Gen dependency and any exclusions that block classic GMA. Rebuild Android wrappers that use the [four APIs whose Android SDK types changed](docs/android-gma-migration.md#consumer-migration).
+
+The examples below use the fork. For local testing, run `./gradlew publishLocalM2` with JDK 21 in this checkout and
 [enable Maven Local in the consuming app](docs/android-gma-migration.md#repository-and-identifiers).
 
 **1. Add the dependency** to `commonMain`:
@@ -273,7 +285,7 @@ Underlying Google SDKs bound by 2.8.0-gma.1:
 | 25.6.0 | 13.9.0 | 4.0.0 | 3.1.0 |
 
 <details>
-<summary><strong>Earlier releases</strong></summary>
+<summary><strong>Earlier upstream releases</strong></summary>
 <br>
 
 | admob-cmp | Kotlin | Compose Multiplatform | Android `minSdk` | iOS deployment target |
@@ -338,7 +350,7 @@ For iOS, open [`iosApp/`](iosApp) in Xcode and run. Compose Multiplatform requir
 
 ## Documentation
 
-Guides, diagrams and the generated API reference live at **[ads.avinya.dev](https://ads.avinya.dev)**.
+The [Android migration guide](docs/android-gma-migration.md) covers this fork. The guides, diagrams and API reference at **[ads.avinya.dev](https://ads.avinya.dev)** document the upstream project.
 
 | Topic | Guides |
 |---|---|
@@ -354,6 +366,8 @@ Integrating with an AI coding agent? Point it at [`admob-cmp/AGENTS.md`](admob-c
 ## Contributing
 
 **You're welcome here.** Bug reports, documentation fixes, sample improvements and API feedback all help, and you don't need to be a Kotlin Multiplatform expert to send one.
+
+Please keep reports specific to the classic GMA implementation in [this fork](https://github.com/GarbageCan1024/admob-compose-multiplatform). The discussion, bug report and feature request links below go to the upstream project.
 
 | Have a question | Found a bug | Want a feature | Found a vulnerability |
 |---|---|---|---|
