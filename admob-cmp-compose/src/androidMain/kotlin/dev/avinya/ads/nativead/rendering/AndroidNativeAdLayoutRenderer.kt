@@ -54,65 +54,75 @@ internal class AndroidNativeAdLayoutRenderer(
         nativeAdView.setBackgroundColor(Color.TRANSPARENT)
         renderedMediaView = null
 
-        val content = buildNode(layout.frozenRoot, nativeAdView)
-        nativeAdView.addView(
-            wrapForMeasurement(content, layout.frozenRoot.modifier),
-            frameParams(layout.frozenRoot.modifier, AdAlignment.Box.TopStart)
-        )
-
-        registerAfterContainedLayout(nativeAdView)
+        val root = layout.frozenRoot
+        val content = wrapForMeasurement(buildNode(root, nativeAdView), root.modifier)
+        registerAfterContainedLayout(nativeAdView, content, renderedMediaView)
+        nativeAdView.addView(content, frameParams(root.modifier, AdAlignment.Box.TopStart))
         return nativeAdView
     }
 
-    private fun registerAfterContainedLayout(nativeAdView: NativeAdView) {
-        val listener = object : View.OnLayoutChangeListener {
-            override fun onLayoutChange(
-                view: View,
-                left: Int,
-                top: Int,
-                right: Int,
-                bottom: Int,
-                oldLeft: Int,
-                oldTop: Int,
-                oldRight: Int,
-                oldBottom: Int,
-            ) {
-                if (view.width <= 0 || view.height <= 0) return
+    // setNativeAd inserts children into MediaView and AdChoicesView. During a Compose layout
+    // their requestLayout can be lost, leaving them at 0 x 0 until another layout happens.
+    // Bind once outside that pass, scoped to the exact content tree installed by this render.
+    private fun registerAfterContainedLayout(nativeAdView: NativeAdView, content: View, mediaView: MediaView?) {
+        val registration = object : View.OnAttachStateChangeListener, Runnable {
+            private val onLayout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> schedule() }
 
-                val rootBounds = view.screenBounds()
-                val issues = listOfNotNull(
-                    nativeAdView.headlineView?.let { "headline" to it },
-                    nativeAdView.bodyView?.let { "body" to it },
-                    nativeAdView.callToActionView?.let { "callToAction" to it },
-                    nativeAdView.iconView?.let { "icon" to it },
-                    renderedMediaView?.let { "media" to it },
-                    nativeAdView.advertiserView?.let { "advertiser" to it },
-                    nativeAdView.priceView?.let { "price" to it },
-                    nativeAdView.storeView?.let { "store" to it },
-                    nativeAdView.starRatingView?.let { "starRating" to it },
-                    nativeAdView.adChoicesView?.let { "adChoices" to it },
-                ).mapNotNull { (name, asset) ->
-                    val assetBounds = asset.screenBounds()
-                    "$name=$assetBounds".takeUnless { rootBounds.contains(assetBounds) }
-                }
-                if (issues.isNotEmpty()) {
-                    AdLogger.e(
-                        "Android native ad registration blocked because asset bounds escape " +
-                            "NativeAdView $rootBounds: ${issues.joinToString()}"
-                    )
-                    return
-                }
+            override fun onViewAttachedToWindow(view: View) {
+                nativeAdView.addOnLayoutChangeListener(onLayout)
+                // Temporarily detached content may keep its bounds across reattachment.
+                if (view.width > 0 && view.height > 0) schedule()
+            }
 
-                view.removeOnLayoutChangeListener(this)
-                renderedMediaView?.let { nativeAdView.mediaView = it }
+            override fun onViewDetachedFromWindow(view: View) {
+                nativeAdView.removeOnLayoutChangeListener(onLayout)
+                nativeAdView.removeCallbacks(this)
+            }
+
+            private fun schedule() {
+                nativeAdView.removeCallbacks(this)
+                nativeAdView.post(this)
+            }
+
+            override fun run() {
+                if (content.parent !== nativeAdView || !content.isAttachedToWindow) return
+                if (nativeAdView.width <= 0 || nativeAdView.height <= 0) return
+                if (!assetsContained(nativeAdView, mediaView)) return
+
+                nativeAdView.removeOnLayoutChangeListener(onLayout)
+                content.removeOnAttachStateChangeListener(this)
+                mediaView?.let { nativeAdView.mediaView = it }
                 registerAd(nativeAdView, nativeAd)
-                AdLogger.d(
-                    "Android native renderer registered after containment. " +
-                        "hasMediaView=${renderedMediaView != null}"
-                )
+                AdLogger.d("Android native renderer registered after containment. hasMediaView=${mediaView != null}")
             }
         }
-        nativeAdView.addOnLayoutChangeListener(listener)
+        content.addOnAttachStateChangeListener(registration)
+    }
+
+    private fun assetsContained(nativeAdView: NativeAdView, mediaView: MediaView?): Boolean {
+        val rootBounds = nativeAdView.screenBounds()
+        val issues = listOfNotNull(
+            nativeAdView.headlineView?.let { "headline" to it },
+            nativeAdView.bodyView?.let { "body" to it },
+            nativeAdView.callToActionView?.let { "callToAction" to it },
+            nativeAdView.iconView?.let { "icon" to it },
+            mediaView?.let { "media" to it },
+            nativeAdView.advertiserView?.let { "advertiser" to it },
+            nativeAdView.priceView?.let { "price" to it },
+            nativeAdView.storeView?.let { "store" to it },
+            nativeAdView.starRatingView?.let { "starRating" to it },
+            nativeAdView.adChoicesView?.let { "adChoices" to it },
+        ).mapNotNull { (name, asset) ->
+            val assetBounds = asset.screenBounds()
+            "$name=$assetBounds".takeUnless { rootBounds.contains(assetBounds) }
+        }
+        if (issues.isNotEmpty()) {
+            AdLogger.e(
+                "Android native ad registration blocked because asset bounds escape " +
+                    "NativeAdView $rootBounds: ${issues.joinToString()}"
+            )
+        }
+        return issues.isEmpty()
     }
 
     private fun View.screenBounds(): NativeAdBounds {

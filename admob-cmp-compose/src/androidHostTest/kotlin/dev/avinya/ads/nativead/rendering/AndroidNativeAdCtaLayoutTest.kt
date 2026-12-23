@@ -1,7 +1,8 @@
 // Modified by GarbageCan1024 from AdMob CMP 2.8.0 under Apache-2.0.
 package dev.avinya.ads.nativead.rendering
 
-import android.content.Context
+import android.app.Activity
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -18,11 +19,13 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertSame
 import kotlin.test.assertEquals
@@ -40,8 +43,14 @@ import kotlin.test.assertTrue
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AndroidNativeAdCtaLayoutTest {
 
-    private val context: Context = RuntimeEnvironment.getApplication()
+    private val controller = Robolectric.buildActivity(Activity::class.java).setup()
+    private val context = controller.get()
     private val density = context.resources.displayMetrics.density
+
+    @AfterTest
+    fun tearDown() {
+        controller.pause().stop().destroy()
+    }
 
     private fun px(dp: Float): Int = (dp * density).roundToInt()
 
@@ -59,11 +68,8 @@ class AndroidNativeAdCtaLayoutTest {
                 registered = root
             },
         ).render(layout)
-        view.measure(
-            View.MeasureSpec.makeMeasureSpec(px(widthDp), View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-        )
-        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        context.addContentView(view, FrameLayout.LayoutParams(px(widthDp), ViewGroup.LayoutParams.WRAP_CONTENT))
+        shadowOf(Looper.getMainLooper()).idle()
         assertSame(view, registered)
         return view
     }
